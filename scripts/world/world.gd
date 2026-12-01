@@ -169,7 +169,7 @@ func load_room(id: String, entry: Dictionary) -> void:
 	elif markers.has("vigil"):
 		pos = markers.vigil + Vector2(16, 0)
 	else:
-		pos = Vector2(room_size.x * 0.5, room_size.y * 0.5)
+		pos = _safe_spot()
 	player.global_position = pos
 	safe_pos = pos
 	_cam_pos = _camera_target()
@@ -195,7 +195,7 @@ func _apply_region() -> void:
 	else:
 		Audio.music(mus)
 	_setup_weather(room.weather)
-	if region_changed and not cutscene.running:
+	if region_changed and not cutscene.running and Game.seen("opening"):
 		var t: Array = REGION_TITLES.get(r, ["", ""])
 		hud.region_card(t[0], t[1])
 	hud.room_name(room.name)
@@ -329,7 +329,7 @@ func _update_parallax() -> void:
 		var vy: float = 0.0 if i == 0 else clamp((c.y - room_size.y * 0.5) * factors[i] * 0.3, -10.0, 10.0)
 		s.position = Vector2(0, vp.y - th - vy + (i * 6))
 		if i == 2:
-			s.modulate = Color(1, 1, 1, 0.85)
+			s.modulate = Color(1, 1, 1, 0.6)
 
 func shake(strength: float, time: float) -> void:
 	_shake = max(_shake, strength)
@@ -460,6 +460,23 @@ func rest_at_vigil(v: Node) -> void:
 	load_room(room_id, {"pos": player.global_position})
 	transitioning = false
 	await fade_in(0.5)
+
+## Nearest standable cell to the room's middle (fallback spawn).
+func _safe_spot() -> Vector2:
+	var rows: Array = room.rows
+	var w := int(rows[0].length())
+	var h := rows.size()
+	for d in range(0, w):
+		for sx in [w / 2 + d, w / 2 - d]:
+			if sx < 1 or sx >= w - 1:
+				continue
+			for y in range(1, h):
+				var below: String = rows[y][sx]
+				var here: String = rows[y - 1][sx]
+				var above: String = rows[max(0, y - 2)][sx]
+				if (below == "#" or below == "=") and not "#BGVw^".contains(here) and not "#BGV".contains(above):
+					return Vector2(sx * T + 8, y * T)
+	return Vector2(room_size.x * 0.5, room_size.y * 0.5)
 
 func floor_below(p: Vector2) -> float:
 	## Y of the first solid tile top at or below p (used to ground bosses and actors).

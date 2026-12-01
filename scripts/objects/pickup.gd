@@ -51,4 +51,6 @@ func _collect(p: Player) -> void:
 			Game.state.res_max += 1
 			Game.world.hud.toast("Tuning Pin — you can hold more Resonance.", 3.5)
 	Game.world.hud.refresh()
+	if kind != "memory":
+		Game.world.autosave()
 	queue_free()

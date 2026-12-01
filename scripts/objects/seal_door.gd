@@ -51,5 +51,5 @@ func interact(player) -> void:
 	sprite.play("open")
 	await sprite.animation_finished
 	collision_layer = 0
-	Game.save_game()
+	Game.world.autosave()
 	player.control_locked = false

@@ -272,7 +272,7 @@ func memory_vision(id: String) -> void:
 	var n := Game.memory_count()
 	W.hud.toast("Memories of Eda: %d / 8" % n, 3.0)
 	end()
-	Game.save_game()
+	W.autosave()
 
 func _build_vision(id: String) -> void:
 	for c in vision.get_children():
@@ -372,7 +372,7 @@ func boss_defeat(boss) -> void:
 	Audio.music(W.region, 2.0)
 	W.player.refill()
 	W.hud.refresh()
-	Game.save_game()
+	W.autosave()
 
 # ----------------------------------------------------------------- finale
 func final_choice(boss) -> void:

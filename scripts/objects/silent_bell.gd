@@ -34,7 +34,7 @@ func take_hit(info: Dictionary) -> String:
 			rung = true
 			Game.world.hud.toast("A gate answers the bell.", 2.5)
 			Game.world.open_gates(group)
-			Game.save_game()
+			Game.world.autosave()
 		get_tree().create_timer(1.0).timeout.connect(func(): if is_instance_valid(sprite): sprite.play("bell_idle"))
 		return "hit"
 	# ordinary blades make only a dull clank

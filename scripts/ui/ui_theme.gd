@@ -47,6 +47,13 @@ static func theme() -> Theme:
 	grab.bg_color = Color(0.6, 0.45, 0.2)
 	t.set_stylebox("grabber_area", "HSlider", grab)
 	t.set_stylebox("grabber_area_highlight", "HSlider", grab)
+	var gi := Image.create(6, 12, false, Image.FORMAT_RGBA8)
+	gi.fill(Color(0.93, 0.82, 0.48))
+	for y in 12:
+		gi.set_pixel(0, y, Color(0.42, 0.29, 0.13)); gi.set_pixel(5, y, Color(0.42, 0.29, 0.13))
+	var gt := ImageTexture.create_from_image(gi)
+	t.set_icon("grabber", "HSlider", gt)
+	t.set_icon("grabber_highlight", "HSlider", gt)
 	t.set_constant("separation", "VBoxContainer", 4)
 	t.set_constant("separation", "HBoxContainer", 4)
 	t.set_color("font_color", "RichTextLabel", bone)

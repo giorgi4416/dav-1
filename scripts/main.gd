@@ -11,9 +11,14 @@ var ilyan: AnimatedSprite2D
 var world2d: Node2D
 
 func _ready() -> void:
-	if "autotest" in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	if "autotest" in args and not Engine.has_meta("test_started"):
+		Engine.set_meta("test_started", true)
 		add_child(load("res://tests/autotest.gd").new())
 		return
+	if "shots" in args and not Engine.has_meta("test_started"):
+		Engine.set_meta("test_started", true)
+		add_child(load("res://tests/shots.gd").new())
 	Game.in_gameplay = false
 	Game.world = null
 	get_tree().paused = false
@@ -119,6 +124,14 @@ func _process(delta: float) -> void:
 		s.position.y = vs.y - 216
 	var gl: Sprite2D = world2d.get_node("BellGlow")
 	gl.modulate.a = 0.12 + 0.08 * sin(t * 0.8)
+
+func _notification(what: int) -> void:
+	# Android back on the title screen: close an overlay, or leave the game
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if overlay:
+			overlay.queue_free(); overlay = null; menu.visible = true; _build_menu()
+		else:
+			get_tree().quit()
 
 func _new_game() -> void:
 	if Game.has_save():

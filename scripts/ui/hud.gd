@@ -157,6 +157,7 @@ func _on_draw() -> void:
 	if _card.a > 0:
 		var a2: float = clamp(min(_card.a, 4.0 - _card.a) * 1.2, 0.0, 1.0)
 		var cy := vs.y * 0.32
+		draw.draw_rect(Rect2(0, cy - 14, vs.x, 52), Color(0.02, 0.01, 0.03, 0.45 * a2))
 		_text(Vector2(0, cy), _card_text[0], Color(0.93, 0.82, 0.48, a2), 10, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 		_text(Vector2(0, cy + 22), _card_text[1], Color(0.95, 0.92, 0.85, a2), 20, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 		var lw := 120.0 * a2

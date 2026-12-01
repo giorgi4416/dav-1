@@ -199,8 +199,46 @@ func _run() -> void:
 	Game.reset_state()
 	check(Game.load_game(), "save file loads")
 	check(Game.boss_defeated("cantor") and Game.has_ability("edas_melody"), "progress restored from save")
-	# ---------------- the seal and the finale
+	# ---------------- memory pickup → vision
 	w = Game.world
+	w.load_room("parish_outskirts", {})
+	await frames(3)
+	var mem: Node = null
+	for n in w.entities.get_children():
+		if n is Pickup and n.kind == "memory":
+			mem = n
+	if mem:
+		var before := Game.memory_count()
+		w.player.global_position = mem.global_position + Vector2(0, 8)
+		await wait_until(func(): return w.cutscene.running, 3.0)
+		check(w.cutscene.running, "touching a memory starts its vision")
+		await wait_until(func(): return not w.cutscene.running, 30.0)
+		check(Game.memory_count() == before + 1, "memory recorded (%d)" % Game.memory_count())
+	else:
+		check(Game.has_item("mem_lullaby"), "outskirts memory present or already collected")
+	# ---------------- vigil rest + continue
+	w.load_room("parish_square", {})
+	await frames(3)
+	var vig: Node = null
+	for n in w.entities.get_children():
+		if n is Vigil: vig = n
+	check(vig != null, "square has a Vigil")
+	w.player.hp = 1
+	vig.interact(w.player)
+	await wait_until(func(): return not w.transitioning and not w.player.control_locked, 10.0)
+	check(w.player.hp == Game.state.hp_max and Game.state.vigil_room == "parish_square", "resting at a Vigil heals and sets respawn")
+	# ---------------- the Seal of the Last Bell
+	w.load_room("parish_crypt", {})
+	await frames(3)
+	var seal: Node = null
+	for n in w.entities.get_children():
+		if n is SealDoor: seal = n
+	check(seal != null, "the Seal stands in the Crypt of Names")
+	if seal:
+		seal.interact(w.player)
+		await wait_until(func(): return Game.is_opened("seal") and not w.cutscene.running and not w.player.control_locked, 20.0)
+		check(Game.is_opened("seal"), "four verses open the Seal")
+	# ---------------- the finale
 	for m in ["mem_lullaby", "mem_rooftop", "mem_names", "mem_garden", "mem_tears", "mem_river", "mem_choir", "mem_bell"]:
 		if not m in Game.state.memories:
 			Game.state.memories.append(m)
