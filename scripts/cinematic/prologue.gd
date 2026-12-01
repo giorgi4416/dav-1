@@ -350,8 +350,11 @@ func _run() -> void:
 	home.position = Vector2((vs.x - 512) * 0.5, vs.y - 216)
 	home.z_index = -5
 	stage.add_child(home)
-	var eda := actor("kids", "eda_hum", Vector2(vs.x * 0.56, vs.y - 18), true, 3)
-	var boy := actor("kids", "ilyan_listen", Vector2(vs.x * 0.44, vs.y - 18), false, 3)
+	var floor_y := home.position.y + 174
+	var eda := actor("kids", "eda_hum", Vector2(vs.x * 0.57, floor_y), true, 3)
+	var boy := actor("kids", "ilyan_listen", Vector2(vs.x * 0.43, floor_y), false, 3)
+	eda.scale = Vector2(2, 2)
+	boy.scale = Vector2(2, 2)
 	var candle := glow("light_warm", Vector2(vs.x * 0.5 + 135, vs.y - 92), 1.6, 0.55)
 	glow("light_pale", Vector2(vs.x * 0.5 + 0, vs.y * 0.35), 3.0, 0.18)
 	fade_to(0.0, 1.4)
@@ -367,7 +370,7 @@ func _run() -> void:
 	boy.play("ilyan_hold")
 	eda.play("eda_hum")
 	Audio.sfx("pickup", 0.0, -10.0)
-	var sparkle := glow("light_warm", boy.position + Vector2(2, -14), 0.4, 0.8, 5)
+	var sparkle := glow("light_warm", boy.position + Vector2(4, -28), 0.6, 0.8, 5)
 	create_tween().tween_property(sparkle, "modulate:a", 0.2, 3.0)
 	say("\"Keep it. Then you'll always have the song.\"", 3.5)
 	# ---------- S5: the last memory

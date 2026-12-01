@@ -1,4 +1,38 @@
-# DEVELOPMENT STATUS — THE LAST HYMN
+# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.2
+
+## Alpha 0.2 changelog
+
+### Fixed bugs (root causes found in code)
+| Bug | Cause | Fix |
+|---|---|---|
+| **REST at a Vigil froze the game; HUD/controls vanished** | `Vigil.interact()` awaited `World.rest_at_vigil()`, which reloads the room to respawn enemies — freeing the Vigil mid-coroutine, so `player.control_locked = false` never ran. Touch controls hide while the player is locked. | The rest sequence is now owned by the World (which survives the reload) and always unlocks. The Vigil opens a **Rest / Leave** menu; resting plays a new kneeling *rest* animation, heals, saves, sets respawn, returns control. Tested 3× in a row. |
+| **Floating decorations** | Props spawned at the bottom of the ASCII row they were written on, often 1–4 tiles above the floor; lanterns/banners outdoors "hung" from the sky. | `RoomBuilder.ground()` drops every grounded prop, NPC, Vigil and bell onto the first floor beneath it; contact shadows added; hanging props under open sky are mounted on posts. Memories float on purpose, a little above the surface. |
+| **Bell dead end in Region I** | The only bell in the Parish (Crypt) needs Toll Strike from the 2nd region's guardian; the real route was unmarked. | New **Great Bell** in the Nave: tap the eye button; without the memory it explains exactly what is missing and where; with it, Ilyan hums Eda's song, the bell rings (cinematic, shockwaves, dust, light flare, camera pan) and the gate to the Belfry opens. Silent Bells now explain their requirement and can be rung via the interact button. |
+| **First memory unreachable** | It sat on a ledge requiring the double jump. | Moved onto the main road in the Parish Square with a visible column of light, approach glow + sound. |
+
+### New / improved systems
+- **Opening cinematic** (`scenes/prologue.tscn`, ~80 s, six scenes synced to a new score): Orvela before the Silence → the Great Silence → the Mourning Bell is raised and rings (shockwave, colour drains, a mother forgets her child) → Ilyan and Eda (she hums, gives him the music box) → the last memory (she flickers out) → **in-game awakening**: Ilyan wakes in the rain, the bell tolls, title card, gameplay. Always-visible **Skip** button; Android back also skips; completion saved; **Prologue** replay on the title menu.
+- **Objective line** (`Game.objective()`), shown under the HUD on region change / story beats and in the pause menu.
+- **Contextual tutorial** — one short line at a time (move, jump, thorns, attack, heavy, dodge, Vigil, memory, bell, climbing, healing).
+- **Memory Archive** (Pause ▸ Memories): progress bar, discovery order, full vision text, location hints for missing memories, relics. A toast confirms every memory is kept.
+- Parish atmosphere: stained-glass windows with coloured light, candelabra smoke, drifting fog layer per region, contact shadows.
+- New art: Great Bell (idle / ring / awakened), Ilyan *rest* + *wake* animations and a livelier 10-frame idle (cloak hem, scarf, breath), townsfolk (5 types × walk/stand/kneel/weep/blank/reach, workers pulling), large child sprites of Eda (idle, humming with notes, giving the box) and Ilyan (listening, reaching, holding), the Mourning Bell, the family home, fog, stained glass.
+- New audio: 88 s prologue score built on Eda's melody; a distinctive `great_bell` sound.
+- Version: **ALPHA 0.2** (title footer, awakening card, APK `0.2.0-alpha` / versionCode 2).
+
+### Tests actually performed (Alpha 0.2)
+- Headless end-to-end playtest: **104 / 104 passed** for each of the three endings. New checks: New Game opens the prologue; score clock advances; Skip hands over to gameplay and saves completion; Great Bell explains the missing memory; objective points to it; memory pickup → vision → archive; Great Bell rings and opens the Belfry gate; control returns after the cinematic; **REST three times in a row** — controls, UI and movement return, HP restored, respawn set.
+- Progression solver: Region I completable with **no abilities** (memory → great bell → Belfry → Abbess); all later gates intact; ALL REACHABLE.
+- Rendered screenshots at 2340×1080 of prologue scenes, awakening, Parish rooms, Great Bell, Vigil menu, resting, memory archive.
+- **Not tested on a physical Galaxy S23** (no device here); the earlier install problem on the user's phone is a device-side install block (Play Protect / Auto Blocker / storage), not a game bug.
+
+### Remaining problems / next steps
+- Enemy animations were not redrawn this round (telegraph flashes and wind-ups exist; dedicated recovery frames do not).
+- Regions II–V did not receive the Parish's visual pass (they did get grounding, shadows and fog).
+- Prologue townsfolk are small 24×32 figures; a hand-drawn close-up pass would strengthen scenes 2–3.
+
+---
+
 
 _Last updated: 2026-12-01_
 

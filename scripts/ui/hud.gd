@@ -171,7 +171,8 @@ func _on_draw() -> void:
 		draw.draw_rect(Rect2(ox - 2, oy + 28, 2, 13), Color(0.93, 0.82, 0.48, ao))
 		_text(Vector2(ox + 4, oy + 38), _objective, Color(0.95, 0.9, 0.78, ao))
 	# contextual hint
-	if not hidden and _hint_t > 0 and _hint != "":
+	var dlg: bool = Game.world.dialogue.visible
+	if not hidden and not dlg and _hint_t > 0 and _hint != "":
 		var ah: float = clamp(min(_hint_t, 6.0) * 2.0, 0.0, 1.0)
 		var hw := font.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		var hy := vs.y * 0.62
@@ -201,7 +202,7 @@ func _on_draw() -> void:
 		var lw := 120.0 * a2
 		draw.draw_line(Vector2(vs.x * 0.5 - lw, cy + 30), Vector2(vs.x * 0.5 + lw, cy + 30), Color(0.65, 0.5, 0.25, a2))
 	# toasts
-	var ty := 40.0 + margins.y
+	var ty := 62.0 + margins.y
 	for t in _toasts:
 		var a3: float = clamp(min(t.t, t.max - t.t) * 3.0, 0.0, 1.0)
 		var sw := font.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
