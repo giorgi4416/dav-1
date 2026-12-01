@@ -70,6 +70,15 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 func _run() -> void:
 	Game.delete_save()
 	Game.new_game()
+	await frames(10)
+	var pro = get_tree().current_scene
+	check(pro != null and pro.name == "Prologue", "New Game opens the prologue cinematic")
+	await secs(4.0)
+	check(pro.now() > 0.5 or not pro.music.playing, "prologue score is playing (t=%.1f)" % pro.now())
+	pro._skip()
+	var got_world := await wait_until(func(): return Game.world != null and is_instance_valid(Game.world), 10.0)
+	check(got_world, "skipping the prologue hands over to the game world")
+	check(Game.seen("prologue"), "prologue completion saved even when skipped")
 	await frames(5)
 	var w = Game.world
 	check(w != null and w.room_id == "parish_outskirts", "new game starts in the Outskirts")
@@ -199,9 +208,22 @@ func _run() -> void:
 	Game.reset_state()
 	check(Game.load_game(), "save file loads")
 	check(Game.boss_defeated("cantor") and Game.has_ability("edas_melody"), "progress restored from save")
-	# ---------------- memory pickup → vision
+	# ---------------- Region I: great bell before the memory explains itself
 	w = Game.world
-	w.load_room("parish_outskirts", {})
+	Game.state.memories.erase("mem_lullaby")
+	w.load_room("parish_nave", {})
+	await frames(3)
+	var gb: Node = null
+	for n in w.entities.get_children():
+		if n is GreatBell: gb = n
+	check(gb != null, "the great bell stands in the Nave")
+	if gb:
+		gb.interact(w.player)
+		await wait_until(func(): return not w.cutscene.running, 20.0)
+		check(not Game.is_opened("gate_parish_nave") and Game.flag("bell_hint"), "without the memory the bell explains what is missing")
+		check(Game.objective().contains("golden memory"), "objective points to the memory: " + Game.objective())
+	# ---------------- memory pickup → vision
+	w.load_room("parish_square", {})
 	await frames(3)
 	var mem: Node = null
 	for n in w.entities.get_children():
@@ -216,17 +238,36 @@ func _run() -> void:
 		check(Game.memory_count() == before + 1, "memory recorded (%d)" % Game.memory_count())
 	else:
 		check(Game.has_item("mem_lullaby"), "outskirts memory present or already collected")
-	# ---------------- vigil rest + continue
-	w.load_room("parish_square", {})
+	# ---------------- the great bell answers the remembered song
+	w.load_room("parish_nave", {})
 	await frames(3)
-	var vig: Node = null
 	for n in w.entities.get_children():
-		if n is Vigil: vig = n
-	check(vig != null, "square has a Vigil")
-	w.player.hp = 1
-	vig.interact(w.player)
-	await wait_until(func(): return not w.transitioning and not w.player.control_locked, 10.0)
-	check(w.player.hp == Game.state.hp_max and Game.state.vigil_room == "parish_square", "resting at a Vigil heals and sets respawn")
+		if n is GreatBell: gb = n
+	gb.interact(w.player)
+	await wait_until(func(): return Game.is_opened("gate_parish_nave") and not w.cutscene.running, 40.0)
+	check(Game.is_opened("gate_parish_nave"), "with the memory, the great bell rings and opens the Belfry gate")
+	check(not w.player.control_locked, "control returns after the bell cinematic")
+	# ---------------- vigil rest (x3, the former freeze) + continue
+	for rep_i in 3:
+		w.load_room("parish_square", {})
+		await frames(3)
+		var vig: Node = null
+		for n in w.entities.get_children():
+			if n is Vigil: vig = n
+		check(vig != null, "square has a Vigil")
+		w.player.global_position = vig.global_position + Vector2(10, 0)
+		w.player.hp = 1
+		vig.interact(w.player)
+		await wait_until(func(): return w.dialogue._wait_choice, 5.0)
+		await frames(5)
+		w.dialogue.chosen.emit(0)
+		await wait_until(func(): return not w.resting, 10.0)
+		await frames(10)
+		check(not w.player.control_locked and not w.touch._hidden and not w.resting, "REST #%d: controls and UI return (no freeze)" % (rep_i + 1))
+		check(w.player.hp == Game.state.hp_max and Game.state.vigil_room == "parish_square", "REST #%d heals and sets respawn" % (rep_i + 1))
+	var xb: float = w.player.global_position.x
+	await hold("move_right", 0.4)
+	check(w.player.global_position.x != xb, "player can move after resting")
 	# ---------------- the Seal of the Last Bell
 	w.load_room("parish_crypt", {})
 	await frames(3)

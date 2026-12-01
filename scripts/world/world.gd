@@ -43,6 +43,26 @@ var _light_t := 0.0
 var safe_pos := Vector2.ZERO
 var gate_nodes: Array = []
 var active_boss: Node = null
+var fog: Sprite2D
+const FOG_ALPHA := {"parish": 0.16, "orchard": 0.1, "reservoir": 0.14, "underchoir": 0.08, "lastbell": 0.18}
+var resting := false
+var _last_obj_room := ""
+var region_changed_on_load := false
+
+## Contextual tutorial for the first minutes: [room, tile-x trigger, flag, text, condition]
+const HINTS := [
+	["parish_outskirts", 0, "h_move", "Drag on the left side of the screen to walk", ""],
+	["parish_outskirts", 6, "h_jump", "Tap JUMP to climb. Hold it to leap higher.", ""],
+	["parish_outskirts", 16, "h_spikes", "Jump over the iron thorns", ""],
+	["parish_outskirts", 25, "h_attack", "Tap ATTACK to strike. Keep tapping for a combo.", ""],
+	["parish_outskirts", 44, "h_heavy", "Hold ATTACK to charge a heavy blow", ""],
+	["parish_square", 2, "h_dodge", "DODGE rolls through blows untouched", ""],
+	["parish_square", 18, "h_vigil", "A Vigil: tap the eye button to rest and save", "novigil"],
+	["parish_square", 38, "h_memory", "A memory of Eda glows ahead. Walk into it.", "nomemory"],
+	["parish_nave", 1, "h_bell", "Find the great bell on the Nave floor. Tap the eye beside it.", "bell"],
+	["parish_nave", 1, "h_climb", "Climb the platforms. JUMP + down drops through them.", "climb"],
+	["parish_belfry", 1, "h_heal", "Low on life? HEAL with the music box (refills at Vigils)", ""],
+]
 
 func _ready() -> void:
 	Game.world = self
@@ -103,6 +123,15 @@ func _build_layers() -> void:
 	add_child(cutscene)
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
+	var fog_layer := CanvasLayer.new()
+	fog_layer.layer = 2
+	add_child(fog_layer)
+	fog = Sprite2D.new()
+	fog.texture = load("res://assets/fx/fog.png")
+	fog.centered = false
+	fog.region_enabled = true
+	fog.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	fog_layer.add_child(fog)
 	var top := CanvasLayer.new()
 	top.layer = 50
 	top.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -176,12 +205,16 @@ func load_room(id: String, entry: Dictionary) -> void:
 	camera.global_position = _cam_pos
 	camera.reset_smoothing()
 	hud.refresh()
+	if Game.seen("opening"):
+		hud.refresh_objective(region_changed_on_load)
+	_last_obj_room = room_id
 	if pause_menu:
 		pause_menu.map_dirty = true
 
 func _apply_region() -> void:
 	var r: String = room.region
 	var region_changed := r != region
+	region_changed_on_load = region_changed
 	region = r
 	for i in 3:
 		var tex: Texture2D = load("res://assets/bg/%s_%d.png" % [r, i])
@@ -250,6 +283,8 @@ func _spawn_entities(res: Dictionary) -> void:
 				n = Vigil.new()
 			"bell":
 				n = SilentBell.new(); n.group = room.gates
+			"greatbell":
+				n = GreatBell.new(); n.group = room.gates
 			"seal":
 				n = SealDoor.new()
 		if n:
@@ -287,6 +322,8 @@ func _physics_process(delta: float) -> void:
 	if transitioning:
 		return
 	_check_bounds()
+	if Engine.get_physics_frames() % 10 == 0:
+		_update_hints()
 	if player.is_on_floor() and not player.dead and player.state == Player.S.NORMAL and player.water == 0:
 		safe_pos = player.global_position
 	# camera follow with look-ahead
@@ -300,7 +337,24 @@ func _physics_process(delta: float) -> void:
 	camera.global_position = _cam_pos.round()
 	camera.offset = off.round()
 	_update_parallax()
+	_update_fog()
 	weather.global_position = camera.get_screen_center_position() + Vector2(40, -130)
+
+func _update_hints() -> void:
+	if cutscene.running or dialogue.visible:
+		return
+	var tx := int(player.global_position.x / T)
+	for h in HINTS:
+		if h[0] != room_id or Game.flag(h[2]) or tx < h[1]:
+			continue
+		var cond: String = h[4]
+		if cond == "novigil" and Game.is_opened("vigil_parish_square"): continue
+		if cond == "nomemory" and Game.has_item("mem_lullaby"): continue
+		if cond == "bell" and (not Game.has_item("mem_lullaby") or Game.is_opened("gate_parish_nave")): continue
+		if cond == "climb" and not Game.is_opened("gate_parish_nave"): continue
+		Game.state.flags[h[2]] = true
+		hud.hint(h[3])
+		return
 
 func _camera_target() -> Vector2:
 	if cutscene and cutscene.camera_override:
@@ -330,6 +384,15 @@ func _update_parallax() -> void:
 		s.position = Vector2(0, vp.y - th - vy + (i * 6))
 		if i == 2:
 			s.modulate = Color(1, 1, 1, 0.6)
+
+func _update_fog() -> void:
+	if fog == null:
+		return
+	var vp := get_viewport_rect().size
+	var c := camera.get_screen_center_position()
+	fog.region_rect = Rect2(c.x * 0.9 + _light_t * 7.0, 0, vp.x + 2, 72)
+	fog.position = Vector2(0, vp.y - 72 + clamp((room_size.y - c.y) * 0.1, -10.0, 20.0))
+	fog.modulate = Color(1, 1, 1, FOG_ALPHA.get(region, 0.1))
 
 func shake(strength: float, time: float) -> void:
 	_shake = max(_shake, strength)
@@ -446,7 +509,18 @@ func on_player_died() -> void:
 	hud.refresh()
 	await fade_in(0.8)
 
-func rest_at_vigil(v: Node) -> void:
+func rest_at_vigil() -> void:
+	## Owned by the World so it survives the room rebuild that respawns enemies.
+	if resting:
+		return
+	resting = true
+	player.control_locked = true
+	player.velocity = Vector2.ZERO
+	player.rest()
+	Audio.sfx("checkpoint")
+	Audio.duck(-8, 2.0)
+	Fx.burst(player.global_position + Vector2(0, -20), Color(1, 0.8, 0.45), 18, 30, 1.4, -40)
+	await get_tree().create_timer(1.3, false).timeout
 	Game.state.vigil_room = room_id
 	Game.state.spawn = "vigil"
 	Game.state.room = room_id
@@ -454,12 +528,17 @@ func rest_at_vigil(v: Node) -> void:
 	hud.refresh()
 	Game.save_game()
 	hud.save_indicator()
-	# enemies return when the pilgrim rests
 	transitioning = true
-	await fade_out(0.4)
-	load_room(room_id, {"pos": player.global_position})
+	await fade_out(0.45)
+	var keep := player.global_position
+	load_room(room_id, {"pos": keep})
 	transitioning = false
-	await fade_in(0.5)
+	await fade_in(0.55)
+	player.stand()
+	player.control_locked = false
+	resting = false
+	hud.toast("Rested. Progress saved.", 2.0)
+
 
 ## Nearest standable cell to the room's middle (fallback spawn).
 func _safe_spot() -> Vector2:

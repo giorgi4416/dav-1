@@ -186,47 +186,46 @@ func play(name: String) -> void:
 		"opening": await _opening()
 
 func _opening() -> void:
-	# Black. A bell. The city forgetting. Then a pilgrim in the rain.
-	begin(true, true, false)
+	# Scene VI of the prologue, inside the game world: the pilgrim wakes in the drowned outskirts.
+	begin(true, true, Game.seen("opening"))
 	Audio.stop_music(0.1)
 	W.fade_rect.color.a = 1.0
 	var p: Player = W.player
-	var start_x := p.global_position.x
-	p.global_position.x = 4
-	await wait(1.0)
-	await show_caption("Orvela. Thirty years after the Great Silence.", 2.2)
-	Audio.sfx("toll")
-	Fx.shake(2.0, 1.5)
-	await show_caption("Every dawn, the Mourning Bell rang —\nand every dawn, we grieved a little less.", 2.8)
-	Audio.sfx("toll")
-	await show_caption("Then we forgot what we had grieved for.\nThen, whom.", 2.6)
-	# reveal the city from above
-	camera_point = Vector2(360, 40)
+	p.global_position.x = 70
+	p.force_anim("wake")
+	p.sprite.pause()
+	p.sprite.frame = 0
+	camera_point = p.global_position + Vector2(0, -30)
 	camera_override = true
 	W._cam_pos = camera_point
-	Audio.music("parish", 3.0)
-	W.fade_in(2.5)
-	_rising_motes()
-	await cam_to(Vector2(330, 120), 4.0)
-	await wait(0.5)
-	# the pilgrim arrives
-	cam_to(Vector2(140, 140), 3.0)
-	await walk(p, start_x + 40, 50)
 	await wait(0.6)
+	W.fade_in(3.0)
+	_rising_motes()
+	await wait(2.4)
+	Audio.sfx("great_bell", 0.0, -14.0)
+	Fx.shake(1.0, 1.0)
+	await wait(1.8)
+	Audio.music("parish", 4.0)
+	p.sprite.play("wake")
+	await wait(2.0)
+	p.force_anim("idle")
+	await wait(0.5)
 	p.force_anim("heal")
 	Audio.duck(-14, 5.0)
 	Audio.sfx("memory")
 	await wait(1.6)
-	await W.dialogue.say([["ilyan", "Eda."], ["ilyan", "I still remember your song. Only the song."],
-		["ilyan", "I don't remember your face. No one in Orvela remembers you at all."], ["ilyan", "So I'll find you myself."]])
+	if not _skipped:
+		await W.dialogue.say([["ilyan", "Eda."], ["ilyan", "I still have your song. Only the song."],
+			["ilyan", "No one in Orvela remembers you. So I'll find you myself."]])
 	p.force_anim("idle")
-	await show_card("THE LAST HYMN", "", 1.8)
+	await cam_to(p.global_position + Vector2(160, -60), 2.5)
+	if not _skipped:
+		await show_card("THE LAST HYMN", "ALPHA 0.2", 1.6)
 	Game.mark_seen("opening")
 	cam_release()
 	end()
-	await wait(0.4)
-	W.hud.toast("Left thumb: move.   Right: Attack, Jump, Dodge, Parry.", 5.0)
-	W.hud.toast("Hold Attack to charge.  Heal with the music box.", 5.0)
+	p.force_anim("idle")
+	W.hud.refresh_objective(true)
 
 func _rising_motes() -> void:
 	# golden memory-motes rising from the rooftops toward the unseen Bell
@@ -321,6 +320,68 @@ func _build_vision(id: String) -> void:
 	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vig.stretch_mode = TextureRect.STRETCH_SCALE
 	vision.add_child(vig)
+
+# ----------------------------------------------------------------- the great bell of St. Ulme
+func ring_great_bell(bell) -> void:
+	begin(true, true)
+	var p: Player = W.player
+	var side := -1.0 if p.global_position.x < bell.global_position.x else 1.0
+	await walk(p, bell.global_position.x + side * 30, 50)
+	p.facing = int(-side)
+	Sprites.flip_offset(p.sprite, "ilyan", -side < 0)
+	await cam_to(bell.global_position + Vector2(0, -50), 1.0)
+	if not _alive(bell): return
+	# Ilyan hums the fragment he remembers into the bell
+	p.force_anim("heal")
+	Audio.duck(-18, 6.0)
+	Audio.sfx("memory")
+	for i in 6:
+		var n := Sprite2D.new()
+		n.texture = RoomBuilder.light_texture("light_warm")
+		n.scale = Vector2(0.06, 0.06)
+		n.position = p.global_position + Vector2(-side * -6, -26)
+		var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; n.material = mat
+		W.fx.add_child(n)
+		var tw := n.create_tween()
+		tw.tween_interval(i * 0.35)
+		tw.tween_property(n, "position", bell.global_position + Vector2(randf_range(-8, 8), -40), 1.2).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(n.queue_free)
+	await wait(2.6)
+	if not _alive(bell): return
+	await W.dialogue.say([["ilyan", "Eda's song. The part I still have."]])
+	# the bell answers
+	bell.awaken()
+	Audio.sfx("door")
+	Audio.sfx("toll")
+	Game.haptic(80)
+	Fx.flash(Color(1, 0.92, 0.7, 0.6), 1.2)
+	Fx.shake(5.0, 1.4)
+	for k in 5:
+		var r := Fx.spawn("parry_ring", bell.global_position + Vector2(0, -34), false, 0, 2.0 + k * 1.6, true)
+		if r:
+			r.speed_scale = 0.5
+	for k in 14:
+		Fx.burst(Vector2(randf_range(40, W.room_size.x - 40), randf_range(20, 60)), Color(0.55, 0.5, 0.5), 3, 20, 1.2, 200)
+	for l in W.lights:
+		if is_instance_valid(l):
+			var tw2: Tween = l.create_tween()
+			tw2.tween_property(l, "scale", l.scale * 1.5, 0.3)
+			tw2.tween_property(l, "scale", l.scale, 1.5)
+	await wait(1.6)
+	p.force_anim("idle")
+	# show what changed: the gate before the Belfry withdraws
+	var gate_pos := Vector2(W.room_size.x - 16, 70)
+	for g in W.gate_nodes:
+		if is_instance_valid(g):
+			gate_pos = (Vector2(g.rect.position) + Vector2(g.rect.size) * 0.5) * 16
+	await cam_to(gate_pos, 1.6)
+	W.open_gates(bell.group)
+	await wait(1.4)
+	await W.dialogue.say([["", "High above, the gate before the Belfry has opened."]])
+	cam_release()
+	end()
+	W.autosave()
+	W.hud.refresh_objective(true)
 
 # ----------------------------------------------------------------- bosses
 func boss_intro(boss) -> void:

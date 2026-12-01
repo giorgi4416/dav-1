@@ -36,6 +36,18 @@ const MEMORIES := {
 			["", "The first dawn, the Bell rang. Ilyan forgot why he was crying. He kept the music box anyway. He never knew why."]]},
 }
 
+## Where a missing memory might be — vague on purpose, but enough to steer a search.
+const MEMORY_HINTS := {
+	"mem_lullaby": "On the road through the Parish Square.",
+	"mem_rooftop": "Behind cracked stone, high in the Belfry.",
+	"mem_names": "Behind a veil of faces in the Crypt of Names.",
+	"mem_garden": "Above the Groves of Ash, out of an ordinary leap's reach.",
+	"mem_tears": "Behind a veil in the Old Cistern.",
+	"mem_river": "Among the flooded machinery of the Reservoir.",
+	"mem_choir": "Above the hanging bells of the Underchoir.",
+	"mem_bell": "On the Spiral of Echoes, beneath everything.",
+}
+
 const RELICS := {
 	"relic_vessane_letter": {"name": "An Unsent Letter", "text": "\"To whoever reads this: I have lit four thousand, one hundred and twelve candles. I no longer know whose they are. I only know that if I stop, the dark will win the counting.\" — Sister Vessane"},
 	"relic_tobiah_slate": {"name": "A Child's Slate", "text": "A slate covered in rubbed-out chalk. One name was pressed so hard it scratched the stone beneath: EDA."},

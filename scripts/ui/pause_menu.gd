@@ -8,6 +8,7 @@ const Rooms = preload("res://scripts/data/rooms.gd")
 var root: Control
 var content: PanelContainer
 var map_dirty := true
+var _goal: Label
 var _tabs := {}
 
 func _ready() -> void:
@@ -36,14 +37,21 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(title)
 	left.add_child(UiTheme.button("Resume", close))
-	left.add_child(UiTheme.button("Journal", func(): _show("journal")))
+	left.add_child(UiTheme.button("Memories", func(): _show("journal")))
 	left.add_child(UiTheme.button("Abilities", func(): _show("abilities")))
 	left.add_child(UiTheme.button("Map", func(): _show("map")))
 	left.add_child(UiTheme.button("Settings", func(): _show("settings")))
 	left.add_child(UiTheme.button("Main Menu", _to_title))
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(right)
+	_goal = UiTheme.label("", Color(0.95, 0.9, 0.78))
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(_goal)
 	content = PanelContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(content)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(content)
 	visible = false
 
 func open() -> void:
@@ -55,6 +63,7 @@ func open() -> void:
 	if Game.world and Game.world.touch:
 		Game.world.touch.release_all()
 	_show("map")
+	_goal.text = Game.objective()
 	await get_tree().process_frame
 	var b := root.find_children("*", "Button", true, false)
 	if b.size() > 0:
@@ -87,9 +96,10 @@ func _show(tab: String) -> void:
 	content.add_child(node)
 
 func _journal() -> Control:
+	## The Memory Archive: discovery order, titles, the full vision text, and hints for what is missing.
 	var h := HBoxContainer.new()
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(118, 0)
+	sc.custom_minimum_size = Vector2(124, 0)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	h.add_child(sc)
 	var list := VBoxContainer.new()
@@ -97,30 +107,42 @@ func _journal() -> Control:
 	var detail := Label.new()
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail.custom_minimum_size = Vector2(130, 0)
+	detail.custom_minimum_size = Vector2(128, 0)
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	detail.text = "Memories of Eda: %d / 8\n\nTap an entry to read it." % Game.memory_count()
+	var n := Game.memory_count()
+	var bar := "[" + "#".repeat(n) + "-".repeat(8 - n) + "]"
+	detail.text = "MEMORIES OF EDA  %d / 8\n%s\n\nEach memory you find is kept here, in the order you found it. Find all eight before the end.\n\nCurrent goal:\n%s" % [n, bar, Game.objective()]
 	h.add_child(detail)
-	list.add_child(UiTheme.label("Memories of Eda", Color(0.93, 0.82, 0.48)))
-	for id in Story.MEMORY_ORDER:
-		var found: bool = id in Game.state.memories
-		var m: Dictionary = Story.MEMORIES[id]
-		var b := UiTheme.button(m.name if found else "- - -", func():
-			if found:
-				var t := "%s\n(%s)\n\n" % [m.name, m.region]
-				for l in m.lines:
-					t += ("%s: " % Story.SPEAKERS.get(l[0], l[0]) if l[0] != "" else "") + l[1] + "\n"
-				detail.text = t)
-		b.custom_minimum_size = Vector2(110, 18)
-		b.disabled = not found
+	list.add_child(UiTheme.label("Found (%d/8)" % n, Color(0.93, 0.82, 0.48)))
+	var order := 1
+	for id in Game.state.memories:
+		var m: Dictionary = Story.MEMORIES.get(id, {})
+		if m.is_empty(): continue
+		var num := order
+		var b := UiTheme.button("%d. %s" % [num, m.name], func():
+			var t := "%d. %s\n(%s)\n\n" % [num, m.name, m.region]
+			for l in m.lines:
+				t += ("%s: " % Story.SPEAKERS.get(l[0], l[0]) if l[0] != "" else "") + l[1] + "\n"
+			detail.text = t)
+		b.custom_minimum_size = Vector2(116, 18)
 		list.add_child(b)
+		order += 1
+	if n < 8:
+		list.add_child(UiTheme.label("Not yet found", Color(0.6, 0.58, 0.55)))
+		for id in Story.MEMORY_ORDER:
+			if id in Game.state.memories: continue
+			var hint: String = Story.MEMORY_HINTS.get(id, "")
+			var b3 := UiTheme.button("? ? ?", func(): detail.text = "A memory not yet found.\n\n" + hint)
+			b3.custom_minimum_size = Vector2(116, 18)
+			b3.modulate = Color(0.75, 0.72, 0.7)
+			list.add_child(b3)
 	list.add_child(UiTheme.label("Relics", Color(0.93, 0.82, 0.48)))
 	if Game.state.relics.is_empty():
 		list.add_child(UiTheme.label("(none yet)", Color(0.6, 0.58, 0.55)))
 	for id in Game.state.relics:
 		var r: Dictionary = Story.RELICS.get(id, {"name": id, "text": ""})
 		var b2 := UiTheme.button(r.name, func(): detail.text = r.name + "\n\n" + r.text)
-		b2.custom_minimum_size = Vector2(110, 18)
+		b2.custom_minimum_size = Vector2(116, 18)
 		list.add_child(b2)
 	return h
 

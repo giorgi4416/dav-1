@@ -671,9 +671,15 @@ func kneel() -> void:
 	velocity.x = 0
 	_play("kneel", true)
 
+func rest() -> void:
+	_set_state(S.KNEEL)
+	velocity.x = 0
+	_play("rest" if sprite.sprite_frames.has_animation("rest") else "kneel", true)
+
 func stand() -> void:
 	if state == S.KNEEL:
 		_set_state(S.NORMAL)
+		_play("idle")
 
 func force_anim(a: String) -> void:
 	_play(a, true)

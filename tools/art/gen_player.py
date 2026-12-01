@@ -217,12 +217,15 @@ def build():
     sh = Sheet('ilyan', FW, FH, ORIGIN)
     # IDLE — slow breath, scarf drifting
     idle = []
-    for i in range(8):
-        b = 1 if i in (2, 3, 4, 5) else 0
-        sw = [0, 0, 1, 1, 1, 0, 0, -1][i]
-        idle.append(frame(P(hy=36 + b, neck=(33, 25 + b), hand=(37, 33 + b), bhand=(30, 33 + b), flut=2 + (i // 4),
-                            scarf=[(-3, 1 + b), (-5 + sw, 3 + b), (-7 + sw, 6)])))
-    sh.add_anim('idle', idle, 6, True)
+    for i in range(10):
+        t = i / 10 * 2 * math.pi
+        b = 1 if math.sin(t) > 0.2 else 0
+        sw = int(round(math.sin(t + 0.8) * 1.4))
+        idle.append(frame(P(hy=36 + b, neck=(33, 25 + b), hand=(37, 33 + b), bhand=(30, 33 + b),
+                            flut=2 + int(round(1 + math.sin(t + 1.6))), lift=int(math.sin(t + 2.2) > 0.5),
+                            sword=60 + int(round(math.sin(t) * 2)),
+                            scarf=[(-3, 1 + b), (-5 + sw, 3 + b), (-7 + sw * 2, 6 + (1 if sw < 0 else 0))])))
+    sh.add_anim('idle', idle, 7, True)
     sh.add_anim('walk', run_cycle(8, 5, 1, 0.6), 10, True)
     sh.add_anim('run', run_cycle(8, 7, 2, 1.4), 15, True)
     # JUMP rising / apex / FALL
@@ -378,6 +381,27 @@ def build():
                 c.px(36 + math.cos(a) * (4 + k), 28 + math.sin(a) * (4 + k) - k, (236, 208, 122, 200 - k * 30))
         return f
     sh.add_anim('heal', [frame(P(neck=(33, 26), hand=(36, 31), sword_show=False, box=True, head_tilt=1), boxglow(i % 4)) for i in range(6)], 9, False)
+    # REST at a Vigil — kneeling, head bowed, slow breath; candle-glow motes rise around him
+    def motes(k):
+        def f(c):
+            for j in range(4):
+                y = 40 - ((k * 3 + j * 9) % 30)
+                c.px(30 + (j * 7) % 14, y, (255, 200, 110, 120 + j * 30))
+        return f
+    rest = []
+    for i in range(6):
+        b = 1 if i in (2, 3) else 0
+        rest.append(frame(P(hy=40 + b, neck=(34, 30 + b), ff=(38, 46), bf=(28, 46), fk=(38, 40), bk=(30, 46), hand=(40, 36 + b),
+                            sword=88, crouch=3, head_tilt=1, flut=1 + (i % 2), scarf=[(-3, 2), (-5, 5 + b), (-6, 8)]), motes(i)))
+    sh.add_anim('rest', rest, 5, True)
+    # WAKE — from lying in the rain to standing: the first thing the player sees him do
+    sh.add_anim('wake', [lie_o, lie_o,
+        frame(P(hy=42, neck=(37, 34), ff=(38, 46), bf=(27, 46), fk=(38, 42), bk=(31, 46), hand=(42, 44), sword=170, crouch=4, head_tilt=1, flut=1)),
+        frame(P(hy=41, neck=(35, 31), ff=(38, 46), bf=(27, 46), fk=(38, 41), bk=(31, 46), hand=(41, 42), sword=95, crouch=3, head_tilt=1)),
+        frame(P(hy=39, neck=(33, 29), ff=(38, 46), bf=(28, 46), fk=(37, 40), bk=(29, 45), hand=(40, 39), sword=85, crouch=2)),
+        frame(P(hy=37, neck=(33, 26), ff=(36, 46), bf=(28, 46), hand=(38, 35), sword=70, crouch=1)),
+        frame(P(hy=36, neck=(33, 25), hand=(37, 33), sword=60)),
+    ], 4, False)
     meta = sh.save()
     register('ilyan', meta)
 

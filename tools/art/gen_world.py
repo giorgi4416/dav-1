@@ -493,6 +493,53 @@ def build_props():
     sh.add_anim('open', [seal(4, k / 5) for k in range(6)], 6, False)
     register('seal', sh.save('props'))
 
+def build_props48():
+    """The great bell of St. Ulme on its timber frame (48x64)."""
+    sh = Sheet('props48', 48, 64, (24, 63))
+    BR = [H('2c1d10'), H('5a3c1c'), H('8a6230'), H('c29550'), H('f0d08a')]
+    WOOD = [H('1e140e'), H('3b2819'), H('5a3e27')]
+    def bell(swing, glow=0.0, ring=0):
+        c = Canvas(48, 64)
+        # frame: two posts, a beam, braces
+        c.rect(3, 6, 4, 58, WOOD[1]); c.rect(41, 6, 4, 58, WOOD[1])
+        c.rect(4, 6, 1, 58, WOOD[2]); c.rect(42, 6, 1, 58, WOOD[2])
+        c.rect(1, 4, 46, 5, WOOD[1]); c.rect(1, 4, 46, 1, WOOD[2]); c.rect(1, 8, 46, 1, WOOD[0])
+        c.line(7, 14, 13, 9, WOOD[1], 2); c.line(41, 14, 35, 9, WOOD[1], 2)
+        c.rect(1, 60, 8, 4, WOOD[0]); c.rect(39, 60, 8, 4, WOOD[0])
+        a = swing
+        px, py = 24, 9
+        def rot(x, y):
+            return (px + (x - px) * math.cos(a) - (y - py) * math.sin(a), py + (x - px) * math.sin(a) + (y - py) * math.cos(a))
+        body = [rot(*p) for p in [(14, 50), (16, 22), (19, 15), (24, 13), (29, 15), (32, 22), (34, 50), (36, 54), (12, 54)]]
+        c.poly(body, BR[2])
+        c.poly([rot(*p) for p in [(17, 50), (18, 23), (21, 17), (24, 16), (24, 50)]], BR[3])
+        c.poly([rot(*p) for p in [(29, 18), (31, 24), (32, 50), (29, 50)]], BR[1])
+        for yy, col in ((27, BR[4]), (29, BR[1]), (47, BR[4]), (49, BR[1])):
+            p1, p2 = rot(15, yy), rot(33, yy)
+            c.line(p1[0], p1[1], p2[0], p2[1], col)
+        c.poly([rot(*p) for p in [(12, 54), (36, 54), (36, 56), (12, 56)]], BR[0])
+        # the crack through the shoulder of the bell
+        cr = [rot(*p) for p in [(26, 16), (25, 22), (27, 27), (25, 34)]]
+        for i in range(len(cr) - 1): c.line(cr[i][0], cr[i][1], cr[i + 1][0], cr[i + 1][1], BR[0])
+        h1 = rot(24, 13); c.line(24, 9, h1[0], h1[1], WOOD[0], 2)
+        o = Canvas(48, 64); o.paste(outline(c.img), 0, 0)
+        if glow > 0:
+            for yy in range(14, 56):
+                for xx in range(12, 37):
+                    if o.get(xx, yy)[3] > 0 and o.get(xx, yy) != OUTLINE and dither_ok(xx, yy, glow * 0.22) and xx < 26:
+                        o.px(xx, yy, BR[4])
+        if ring:
+            cx, cy = rot(24, 40)
+            for r in (10 + ring * 4, 14 + ring * 5):
+                for k in range(36):
+                    aa = k * math.pi / 18
+                    if k % 2: o.px(cx + math.cos(aa) * r, cy + math.sin(aa) * r * 0.7, (236, 208, 122, max(40, 220 - r * 6)))
+        return o
+    sh.add_anim('great_bell_idle', [bell(math.sin(i / 6 * math.tau) * 0.02) for i in range(6)], 3)
+    sh.add_anim('great_bell_ring', [bell(math.sin(i / 10 * math.tau * 1.5) * 0.28 * (1 - i / 12), 0.5, (i % 4) + 1) for i in range(12)], 12, False)
+    sh.add_anim('great_bell_awake', [bell(math.sin(i / 6 * math.tau) * 0.03, 0.25 + 0.15 * math.sin(i)) for i in range(6)], 4)
+    register('props48', sh.save('props'))
+
 def build_fx():
     sh = Sheet('fx', 32, 32, (16, 16))
     def spark(t, col=(255, 250, 230)):
@@ -732,6 +779,6 @@ def build_ui():
     save_img(c, 'ui/vignette.png')
 
 if __name__ == '__main__':
-    build_tiles(); build_bgs(); build_props(); build_fx(); build_ui()
+    build_tiles(); build_bgs(); build_props(); build_props48(); build_fx(); build_ui()
     write_meta()
     print('world done')

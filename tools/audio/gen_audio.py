@@ -275,6 +275,43 @@ def music():
     place_melody(tr, EDA_FIRST[:6], 0, 80, lambda f, d: musicbox(f, 2.0, 0.5))
     save('music/memory', tr.render(loop=False, rev=(3.0, 0.5)))
 
+def prologue():
+    """The opening cinematic score. Section times are mirrored in scripts/cinematic/prologue.gd."""
+    L = 88.0
+    tr = Track(L)
+    # S1 (0-15) Orvela before: distant bell, warm strings, a hint of the melody
+    tr.add(bell(midi(38), 9, 0.7), 0.8)
+    for i, ch in enumerate([[50, 57, 62, 66], [43, 55, 59, 62], [45, 52, 57, 61]]):
+        for n in ch: tr.add(strings(midi(n), 4.6, 0.13, 1.5, 1.6, 8), 2.0 + i * 4.4)
+    place_melody(tr, EDA_FIRST[:5], 5.0, 66, lambda f, d: musicbox(f, 2.0, 0.22))
+    # S2 (15-28) the Great Silence: minor organ, rain, a lone toll
+    for i, ch in enumerate([CH_DM, CH_BB, [45, 52, 57, 60]]):
+        for n in ch[:3]: tr.add(organ(midi(n), 4.2, 0.2, 0.8, 1.0), 15.0 + i * 4.2)
+    tr.add(noise_band(13, 1500, 7000, 0.07), 15.0)
+    tr.add(bell(midi(43), 6, 0.5), 21.0)
+    # S3 (28-46) building the Bell: hammer-like drums, rising choir, THE FIRST RING at 40
+    for k in range(10):
+        tr.add(drum(0.5, 160, 70, 0.35 + k * 0.03, 0.5), 29.0 + k * 1.05)
+    for n in [38, 45, 50, 53]:
+        tr.add(choir(midi(n), 9.0, 0.08, 'o', 3, 4.0, 1.0), 31.0)
+    tr.add(bell(midi(26), 12, 1.6), 40.0)
+    tr.add(bell(midi(38), 10, 1.0), 40.0)
+    tr.add(drum(2.0, 70, 24, 1.0, 0.6), 40.0)
+    tr.add(noise_band(4.0, 80, 600, 0.25) * np.exp(-t_arr(4.0) * 1.2), 40.0)
+    tr.add(organ(midi(38), 5.0, 0.12, 1.0, 2.0), 41.5)   # the hollow, peaceful aftermath
+    # S4 (46-66) Ilyan and Eda: the whole melody on the music box, a warm pad underneath
+    place_melody(tr, EDA, 47.0, 54, lambda f, d: musicbox(f, 2.6, 0.5))
+    for i, ch in enumerate([CH_DM, CH_BB, CH_F, CH_C, CH_DM]):
+        for n in ch[1:]: tr.add(strings(midi(n), 3.9, 0.07, 1.2, 1.4, 6), 47.0 + i * 3.9)
+    # S5 (66-78) the bell returns; the song breaks apart
+    tr.add(bell(midi(26), 10, 1.2), 66.0)
+    tr.add(bell(midi(38), 8, 0.8), 66.0)
+    frag = [(69, 1), (0, 1.5), (74, 1), (0, 2), (76, 0.5), (0, 2.5), (77, 1)]
+    place_melody(tr, frag, 68.0, 60, lambda f, d: musicbox(f * 0.995, 2.4, 0.35))
+    # S6 (78-88) silence, one far toll, the pilgrim wakes
+    tr.add(bell(midi(38), 8, 0.35), 80.5)
+    save('music/prologue', tr.render(loop=False, rev=(3.5, 0.45)))
+
 def M(*a):
     n = max(len(x) for x in a)
     y = np.zeros(n)
@@ -314,6 +351,7 @@ def sfx():
     S('pickup', pk, (1.5, 0.3))
     S('ui_move', musicbox(midi(81), 0.15, 0.6)); S('ui_ok', M(musicbox(midi(86), 0.4, 0.6), musicbox(midi(81), 0.4, 0.3))); S('ui_back', musicbox(midi(74), 0.3, 0.6))
     S('toll', bell(midi(57), 3.0, 1.0), (2.5, 0.4))
+    S('great_bell', M(bell(midi(31), 7.0, 1.4), bell(midi(43), 6.0, 0.9), bell(midi(50), 4.0, 0.4), drum(1.5, 60, 25, 0.8, 0.3)), (4.0, 0.5))
     S('wave', M(bell(midi(69), 0.8, 0.8), swish(0.8, 800, 4000, 0.4)))
     S('break', M(drum(0.6, 90, 30, 1.0, 1.0), noise_band(0.6, 200, 2000, 0.6) * np.exp(-t(0.6) * 6)))
     S('gate', M(organ(midi(38), 1.2, 0.8, 0.05, 0.6)[:int(1.8 * SR)], noise_band(1.8, 100, 600, 0.3) * np.exp(-t(1.8) * 2)))
@@ -335,3 +373,4 @@ if __name__ == '__main__':
     import sys
     if 'sfx' in sys.argv or len(sys.argv) == 1: sfx(); print('sfx done')
     if 'music' in sys.argv or len(sys.argv) == 1: music(); print('music done')
+    if 'prologue' in sys.argv or len(sys.argv) == 1: prologue(); print('prologue done')

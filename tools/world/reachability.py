@@ -90,11 +90,24 @@ def reach_from(start, ab):
                 # the Toll Strike wave flies horizontally at chest height: same room, roughly the same level
                 if any((bx + dx, by + dy) in seen and owner.get((bx + dx, by + dy)) == rid for dx in range(-8, 9) for dy in range(-1, 2)):
                     new.add(ROOMS[rid]['gates'])
+        # great bells ('k') answer Eda's remembered song: they open once the first memory is reachable
+        mem = MEMPOS.get('memory:mem_lullaby')
+        if mem and any((mem[0] + dx, mem[1] + dy) in seen for dx in range(-2, 3) for dy in range(-3, 6)):
+            for (bx, by), rid in GREAT_BELLS:
+                if any((bx + dx, by + dy) in seen and owner.get((bx + dx, by + dy)) == rid for dx in range(-4, 5) for dy in range(-2, 3)):
+                    new.add(ROOMS[rid]['gates'])
         if new <= OPEN_GATES:
             return seen
         OPEN_GATES.update(new)
 
 BELLS = [(c, owner[c]) for c, ch in cell.items() if ch == 'b']
+GREAT_BELLS = [(c, owner[c]) for c, ch in cell.items() if ch == 'k']
+MEMPOS = {}
+for _rid, _r in ROOMS.items():
+    for _y, _row in enumerate(_r['rows']):
+        for _x, _ch in enumerate(_row):
+            if _r['legend'].get(_ch, '').startswith('memory:'):
+                MEMPOS[_r['legend'][_ch]] = (_r['pos'][0] + _x, _r['pos'][1] + _y)
 
 def _reach(start, ab):
     seen = {start}
@@ -124,6 +137,10 @@ def near(seen, p, r=2):
     return any((x + dx, y + dy) in seen for dx in range(-r, r + 1) for dy in range(-3, 6))
 
 M = markers()
+# Region I must be completable with no abilities: memory → great bell → belfry → Abbess
+_s0 = reach_from(M['start'], set())
+print('Region I: first memory reachable:', near(_s0, M['memory:mem_lullaby'], 2), '| Nave bell gate opens:', 'parish_nave' in OPEN_GATES)
+ok_r1 = near(_s0, M['memory:mem_lullaby'], 2) and 'parish_nave' in OPEN_GATES
 stages = [([], 'boss:abbess'), (['echo_step'], 'boss:warden'), (['echo_step', 'toll_strike'], 'boss:ondrel'),
           (['echo_step', 'toll_strike', 'rising_verse'], 'boss:cantor'),
           (['echo_step', 'toll_strike', 'rising_verse', 'edas_melody'], 'boss:hymn')]
@@ -150,4 +167,5 @@ for k, p in sorted(M.items()):
         hit = near(full, p, 3)
         ok &= hit
         print('  %-30s %-20s %s' % (k, owner[p], 'ok' if hit else '** UNREACHABLE **'))
+ok &= ok_r1
 print('ALL REACHABLE' if ok else 'PROBLEMS FOUND')

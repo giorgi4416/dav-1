@@ -4,6 +4,7 @@ extends Node
 const SAVE_PATH := "user://hymn_save.json"
 const SETTINGS_PATH := "user://hymn_settings.json"
 const VERSION := 1
+const VERSION_NAME := "ALPHA 0.2"
 
 signal state_changed
 signal settings_changed
@@ -85,6 +86,28 @@ func visit(room: String) -> void:
 func memory_count() -> int:
 	return state.memories.size()
 
+## The current goal, phrased for a player who has been away. Shown under the HUD and in the pause menu.
+func objective() -> String:
+	if not has_item("mem_lullaby"):
+		if flag("bell_hint"):
+			return "Find the golden memory of Eda in the Parish Square."
+		return "Follow the road east, into the Sunken Parish."
+	if not is_opened("gate_parish_nave"):
+		return "Return to the great bell in the Nave of St. Ulme."
+	if not boss_defeated("abbess"):
+		return "Climb the Nave to the Belfry. The Sanctum of Candles lies beyond."
+	if not boss_defeated("warden"):
+		return "Cross the broken bridge east of the Sanctum. (Dodge in mid-air: Echo Step)"
+	if not is_opened("gate_orchard_groves"):
+		return "Ring the Silent Bell in the Groves of Ash with a Toll Strike."
+	if not boss_defeated("ondrel"):
+		return "Descend the Drowned Stair. Find the Glass Basin."
+	if not boss_defeated("cantor"):
+		return "Climb the high ledge of the Glass Basin into the Underchoir."
+	if not is_opened("seal"):
+		return "Bring the four Verses to the Seal in the Crypt of Names."
+	return "Descend to the Heart of the Bell."
+
 # ------------------------------------------------------------------ save/load
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
@@ -160,7 +183,13 @@ func change_scene_to(path: String) -> void:
 func new_game() -> void:
 	reset_state()
 	playtime = 0.0
-	change_scene_to("res://scenes/world.tscn")
+	# the story begins with the prologue film, which hands over to the World when it ends (or is skipped)
+	change_scene_to("res://scenes/prologue.tscn")
+
+## Watch the prologue again from the title screen.
+func replay_prologue() -> void:
+	set_flag("_replay_prologue")
+	change_scene_to("res://scenes/prologue.tscn")
 
 func continue_game() -> void:
 	if load_game():

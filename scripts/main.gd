@@ -16,6 +16,10 @@ func _ready() -> void:
 		Engine.set_meta("test_started", true)
 		add_child(load("res://tests/autotest.gd").new())
 		return
+	if "shots_prologue" in args and not Engine.has_meta("test_started"):
+		Engine.set_meta("test_started", true)
+		add_child(load("res://tests/shots_prologue.gd").new())
+		return
 	if "shots" in args and not Engine.has_meta("test_started"):
 		Engine.set_meta("test_started", true)
 		add_child(load("res://tests/shots.gd").new())
@@ -77,12 +81,12 @@ func _ready() -> void:
 	ui.add_child(logo)
 	menu = VBoxContainer.new()
 	menu.anchor_left = 0.5; menu.anchor_right = 0.5; menu.anchor_top = 1.0; menu.anchor_bottom = 1.0
-	menu.offset_left = -55; menu.offset_right = 55; menu.offset_top = -112; menu.offset_bottom = -10
+	menu.offset_left = -55; menu.offset_right = 55; menu.offset_top = -132; menu.offset_bottom = -10
 	menu.alignment = BoxContainer.ALIGNMENT_END
 	menu.modulate.a = 0.0
 	ui.add_child(menu)
 	_build_menu()
-	var foot := UiTheme.label("v1.0  ·  an original game  ·  touch to play", Color(0.5, 0.47, 0.5))
+	var foot := UiTheme.label("THE LAST HYMN — ALPHA 0.2  ·  an original game", Color(0.5, 0.47, 0.5))
 	foot.anchor_top = 1.0; foot.anchor_bottom = 1.0; foot.offset_top = -12; foot.offset_left = 6
 	ui.add_child(foot)
 	Audio.music("title", 2.0)
@@ -104,6 +108,8 @@ func _build_menu() -> void:
 	menu.add_child(nb)
 	if not Game.has_save():
 		nb.grab_focus.call_deferred()
+	if Game.has_save() or Game.seen("prologue"):
+		menu.add_child(UiTheme.button("Prologue", Game.replay_prologue))
 	menu.add_child(UiTheme.button("Settings", _settings))
 	menu.add_child(UiTheme.button("Credits", _credits))
 

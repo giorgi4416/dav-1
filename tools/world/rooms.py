@@ -8,7 +8,7 @@ Legend (global):
  C  Vigil (checkpoint)    S  new-game start
  c candles  L candelabra  l hanging lantern  x banner  s statue  z headless statue
  t dead tree  y ash tree  f pale flowers  g grave  a glow algae  p pipe  h hanging bell  d drip
- b silent bell (Toll Strike opens this room's gates)   D the Seal door (needs 4 verses)
+ b silent bell (Toll Strike opens this room's gates)   k great bell (answers a remembered song)   D the Seal door (needs 4 verses)
  digits/letters in a room's legend: enemies, npcs, bosses, pickups, triggers.
 Rows are padded to width with their last char when it is one of '# .,~w^' (else the room bg).
 A '|' splits a row: left part, filled with its last char, then the right part flush right.
@@ -25,7 +25,7 @@ room('parish_outskirts', 'parish', (0, 0), (60, 14), 'The Outskirts', 'parish', 
 |
 |
 |
-|                                         M
+|                                         c
 |                                        ===
 |
 |                             ===                  ===
@@ -36,7 +36,7 @@ room('parish_outskirts', 'parish', (0, 0), (60, 14), 'The Outskirts', 'parish', 
 ##       ###    ##  g   ###              ##       ##   ####
 ###################^^^####################################
 ############################################################
-''', {'1': 'enemy:parishioner', 'M': 'memory:mem_lullaby'}, bg=' ', weather='rain')
+''', {'1': 'enemy:parishioner'}, bg=' ', weather='rain')
 
 room('parish_square', 'parish', (60, 0), (60, 14), 'Parish Square', 'parish', r'''
 |
@@ -48,29 +48,29 @@ room('parish_square', 'parish', (60, 0), (60, 14), 'Parish Square', 'parish', r'
 |     x                    x
        s        L       C     L        2          z
      
-     3       g    g          g     g       1      g     4
+     3       g    g          g     g       1    z M     4
   ####
 ##########################   ###############################
 ##########################^^^###############################
 ############################################################
-''', {'1': 'enemy:parishioner', '2': 'npc:maud', '3': 'enemy:parishioner', '4': 'enemy:wraith', 'H': 'heart:heart_square'}, bg=' ', weather='rain')
+''', {'1': 'enemy:parishioner', '2': 'npc:maud', '3': 'enemy:parishioner', '4': 'enemy:wraith', 'H': 'heart:heart_square', 'M': 'memory:mem_lullaby'}, bg=' ', weather='rain')
 
 room('parish_nave', 'parish', (120, -14), (40, 28), 'Nave of St. Ulme', 'parish', r'''
 ########################################
 ##.....,.........,.........,.........###
 ##.......l...............l...........##
-##..........c.......L.......c.........
-##....=====.......=====.......====....
-##....................................
+##..........c.......L.......c........G
+##....=====.......=====.......====...G
+##...................................G
 ##...........====.........====....######
-##.x....................x.............##
+##.x.......W............x......W......##
 ##.......=====.......=====.......=====##
 ##.....................................#
 ######.......===...........===......####
 ##..........................2.........##
 ##...====.........====.........====...##
 ##.....................................#
-##.......L.....x.....L.....x........####
+##.......L.....x..W..L.....x........####
 ##..====......====.......====......=..##
 ##..........1............1............##
 ##....................................##
@@ -79,7 +79,7 @@ room('parish_nave', 'parish', (120, -14), (40, 28), 'Nave of St. Ulme', 'parish'
 ##.....................................#
 ......=====.........=====.........=====.
 ..........................................
-...c......L.......s......L.......c.......
+...c......L.......k......L.......c.......
 .........................................
 ########################################
 ########################################
@@ -94,7 +94,7 @@ room('parish_belfry', 'parish', (160, -14), (30, 14), 'The Belfry', 'parish', r'
 ..====..................B..B..
 ...R...............=====BM.B..
 ##......................BBBB..
-##......x.....................
+##......x..........W..........
 ##...........C................
 ##........====................
 ##.......=......=.............
@@ -107,7 +107,7 @@ room('abbess_sanctum', 'parish', (190, -14), (40, 14), 'Sanctum of Candles', 'bo
 ########################################
 ##......,.........,..........,.........##
 ##.......c.......L.......c.......L.....##
-##.....................................##
+##.......W..............W..............##
 ##.....................................##
 .......................................##
 .......................................##

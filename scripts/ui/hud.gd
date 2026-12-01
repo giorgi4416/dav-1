@@ -19,6 +19,10 @@ var _interact: Node = null
 var _tex := {}
 var margins := Vector4.ZERO
 var font: Font
+var _objective := ""
+var _obj_t := 0.0
+var _hint := ""
+var _hint_t := 0.0
 
 func _ready() -> void:
 	layer = 10
@@ -35,6 +39,19 @@ func _ready() -> void:
 
 func refresh() -> void:
 	draw.queue_redraw()
+
+## Show the current goal for a few seconds (on room entry, after story beats, or when it changes).
+func refresh_objective(force := false) -> void:
+	var o := Game.objective()
+	if o != _objective or force:
+		_objective = o
+		_obj_t = 7.0
+	draw.queue_redraw()
+
+## One short contextual tutorial line, bottom-centre between the thumbs.
+func hint(text: String, time := 6.0) -> void:
+	_hint = text
+	_hint_t = time
 
 func toast(text: String, time := 2.5) -> void:
 	_toasts.append({"text": text, "t": time, "max": time})
@@ -84,6 +101,10 @@ func _process(delta: float) -> void:
 		_res_flash -= delta; dirty = true
 	if _parry_t > 0:
 		_parry_t -= delta; dirty = true
+	if _obj_t > 0:
+		_obj_t -= delta; dirty = true
+	if _hint_t > 0:
+		_hint_t -= delta; dirty = true
 	_boss_show = move_toward(_boss_show, _boss_target_show, delta * 2.0)
 	_boss_trail = move_toward(_boss_trail, _boss_frac, delta * 0.4) if _boss_trail > _boss_frac else _boss_frac
 	if _boss_show > 0:
@@ -142,6 +163,23 @@ func _on_draw() -> void:
 		for i in int(Game.state.flasks_max):
 			var t: Texture2D = _tex.flask_full if i < p.flasks else _tex.flask_empty
 			draw.draw_texture(t, Vector2(ox + w + 14 + i * 13, oy + 1))
+	# objective — a small quiet line under the HUD, fades after a few seconds
+	if not hidden and _obj_t > 0 and _objective != "":
+		var ao: float = clamp(min(_obj_t, 7.0 - _obj_t) * 2.0, 0.0, 1.0)
+		var ow := font.get_string_size(_objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		draw.draw_rect(Rect2(ox - 2, oy + 28, ow + 14, 13), Color(0.03, 0.02, 0.04, 0.6 * ao))
+		draw.draw_rect(Rect2(ox - 2, oy + 28, 2, 13), Color(0.93, 0.82, 0.48, ao))
+		_text(Vector2(ox + 4, oy + 38), _objective, Color(0.95, 0.9, 0.78, ao))
+	# contextual hint
+	if not hidden and _hint_t > 0 and _hint != "":
+		var ah: float = clamp(min(_hint_t, 6.0) * 2.0, 0.0, 1.0)
+		var hw := font.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var hy := vs.y * 0.62
+		var hr := Rect2((vs.x - hw) * 0.5 - 10, hy - 11, hw + 20, 16)
+		draw.draw_rect(hr, Color(0.05, 0.03, 0.06, 0.78 * ah))
+		draw.draw_rect(Rect2(hr.position.x, hr.position.y, hr.size.x, 1), Color(0.65, 0.5, 0.25, ah))
+		draw.draw_rect(Rect2(hr.position.x, hr.end.y - 1, hr.size.x, 1), Color(0.65, 0.5, 0.25, ah))
+		_text(Vector2(0, hy + 1), _hint, Color(0.93, 0.82, 0.48, ah), 10, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 	# boss bar
 	if _boss_show > 0:
 		var bw := 260.0

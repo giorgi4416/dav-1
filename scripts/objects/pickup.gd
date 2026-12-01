@@ -8,6 +8,9 @@ var item_id := ""
 var sprite: AnimatedSprite2D
 var _t := 0.0
 var _taken := false
+var _beam: Sprite2D
+var _motes: CPUParticles2D
+var _near := false
 
 func _ready() -> void:
 	var anim: String = {"memory": "memory", "relic": "relic", "heart": "heartstring", "pin": "tuningpin"}[kind]
@@ -16,6 +19,31 @@ func _ready() -> void:
 	add_child(sprite)
 	var light := "light_warm" if kind == "memory" else ("light_red" if kind == "heart" else "light_cool")
 	add_child(RoomBuilder.make_light(light, Vector2(0, -12), 0.7, 0.5))
+	if kind == "memory":
+		# a tall, faint column of light: memories can be spotted from across the room
+		_beam = Sprite2D.new()
+		_beam.texture = RoomBuilder.light_texture("light_warm")
+		_beam.scale = Vector2(0.35, 3.2)
+		_beam.position = Vector2(0, -60)
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_beam.material = m
+		_beam.modulate.a = 0.35
+		_beam.z_index = -1
+		add_child(_beam)
+		_motes = CPUParticles2D.new()
+		_motes.amount = 8
+		_motes.lifetime = 2.0
+		_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_motes.emission_rect_extents = Vector2(6, 2)
+		_motes.direction = Vector2.UP
+		_motes.spread = 15
+		_motes.gravity = Vector2.ZERO
+		_motes.initial_velocity_min = 8
+		_motes.initial_velocity_max = 18
+		_motes.color = Color(1, 0.85, 0.45, 0.8)
+		_motes.position = Vector2(0, -4)
+		add_child(_motes)
 
 func _physics_process(delta: float) -> void:
 	_t += delta
@@ -25,6 +53,17 @@ func _physics_process(delta: float) -> void:
 	var p: Player = Game.world.player
 	if p.dead:
 		return
+	var dist: float = p.global_position.distance_to(global_position)
+	if kind == "memory":
+		var near := dist < 70
+		if near and not _near:
+			Audio.sfx("blip", 0.0, -6.0)
+			Audio.sfx("ui_move", 0.0, -10.0)
+		_near = near
+		var k: float = clamp(1.0 - dist / 140.0, 0.0, 1.0)
+		_beam.modulate.a = 0.3 + 0.35 * k + 0.08 * sin(_t * 4.0)
+		sprite.scale = Vector2.ONE * (1.0 + 0.35 * k)
+		_motes.amount = 8
 	if (p.global_position + Vector2(0, -12)).distance_to(global_position + Vector2(0, -10)) < 16:
 		_collect(p)
 
@@ -36,7 +75,11 @@ func _collect(p: Player) -> void:
 	match kind:
 		"memory":
 			Game.state.memories.append(item_id)
+			Game.world.player.velocity = Vector2.ZERO
 			await Game.world.cutscene.memory_vision(item_id)
+			if is_instance_valid(Game.world):
+				Game.world.hud.toast("Memory kept (%d/8) — see Pause > Memories" % Game.memory_count(), 4.0)
+				Game.world.hud.refresh_objective(true)
 		"relic":
 			Game.state.relics.append(item_id)
 			var r: Dictionary = Story.RELICS.get(item_id, {"name": "?", "text": ""})

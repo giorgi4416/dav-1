@@ -33,6 +33,27 @@ static func tileset(region: String) -> TileSet:
 	_tilesets[region] = ts
 	return ts
 
+static var _shadow_tex: Texture2D
+static func shadow_texture() -> Texture2D:
+	if _shadow_tex == null:
+		var img := Image.create(16, 5, false, Image.FORMAT_RGBA8)
+		for y in 5:
+			for x in 16:
+				var d := Vector2((x - 7.5) / 8.0, (y - 2.0) / 2.5).length()
+				if d < 1.0:
+					img.set_pixel(x, y, Color(0.02, 0.01, 0.03, 0.55 if d < 0.6 else 0.3))
+		_shadow_tex = ImageTexture.create_from_image(img)
+	return _shadow_tex
+
+## Soft contact shadow so grounded things visibly touch the floor.
+static func make_shadow(pos: Vector2, width: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = shadow_texture()
+	s.position = pos + Vector2(0, -1)
+	s.scale = Vector2(width / 16.0, 1.0)
+	s.z_index = -3
+	return s
+
 static func light_texture(name: String) -> Texture2D:
 	if not _light_tex.has(name):
 		_light_tex[name] = load("res://assets/fx/%s.png" % name)
@@ -216,6 +237,19 @@ func _build_colliders(result: Dictionary) -> void:
 				result.breakables.append(Vector2i(x, y))
 
 # --------------------------------------------------------------- props & markers
+## Feet position on the first floor (solid or platform) at or below tile (x, y).
+## Props authored a few rows above the floor are dropped onto it instead of floating.
+func ground(x: int, y: int) -> Vector2:
+	var yy := y
+	while yy < h - 1 and yy < y + 10:
+		var below := ch(x, yy + 1)
+		if below == "#" or below == "=" or below == "B" or below == "G":
+			return Vector2(x * T + 8, (yy + 1) * T)
+		if below == "^" or below == "w" or below == "~":
+			break
+		yy += 1
+	return Vector2(x * T + 8, (y + 1) * T)
+
 func _place_anim(parent: Node, sheet: String, anim: String, pos: Vector2, random_start := true) -> AnimatedSprite2D:
 	var s := Sprites.make(sheet, anim)
 	s.position = pos
@@ -229,10 +263,12 @@ func _build_props(deco: Node2D, deco_front: Node2D, result: Dictionary) -> void:
 	for y in h:
 		for x in w:
 			var c := ch(x, y)
-			var foot := Vector2(x * T + 8, (y + 1) * T)
+			var foot := ground(x, y)
 			var top := Vector2(x * T + 8, y * T)
 			if PROPS16.has(c):
 				var s := _place_anim(deco, "props16", PROPS16[c], foot)
+				if c in ["c", "g"]:
+					deco.add_child(make_shadow(foot, 14))
 				if c == "g":
 					s.stop(); s.frame = rng.randi_range(0, 2)
 				if c == "d":
@@ -241,18 +277,59 @@ func _build_props(deco: Node2D, deco_front: Node2D, result: Dictionary) -> void:
 				var s2 := _place_anim(deco, "props32", PROPS32[c], foot)
 				if c == "t" or c == "y":
 					s2.flip_h = rng.randf() < 0.5
+				if c != "p":
+					deco.add_child(make_shadow(foot, 22 if c != "L" else 14))
+				if c == "L":
+					# thin smoke curling up from the candelabra
+					var sm := CPUParticles2D.new()
+					sm.position = foot + Vector2(0, -40)
+					sm.amount = 5
+					sm.lifetime = 3.0
+					sm.direction = Vector2.UP
+					sm.spread = 12
+					sm.gravity = Vector2(3, -4)
+					sm.initial_velocity_min = 4
+					sm.initial_velocity_max = 9
+					sm.scale_amount_min = 1
+					sm.scale_amount_max = 2
+					sm.color = Color(0.7, 0.68, 0.72, 0.25)
+					deco_front.add_child(sm)
+			elif c == "W":
+				# stained-glass window set into the back wall (not grounded: it is part of the wall)
+				var win := _place_anim(deco, "glass", "glass", Vector2(x * T + 8, (y + 1) * T))
+				win.z_index = -4
+				var gl := make_light("light_cool", Vector2(x * T + 8, (y + 1) * T - 24), 1.0, 0.18)
+				gl.modulate = Color(0.9, 0.7, 1.0, 0.18)
+				gl.set_meta("base_alpha", 0.18)
+				result.lights.append(gl)
 			elif HANGING.has(c):
-				# hanging props are anchored to the ceiling above the marker
+				# hanging props hang from the ceiling above the marker; under open sky they are
+				# mounted on a post planted in the ground instead of dangling from nothing
 				var cy := y
 				while cy > 0 and ch(x, cy - 1) != "#":
 					cy -= 1
-				var anchor := Vector2(x * T + 8, cy * T + 47)
-				if c == "x":
-					anchor = Vector2(x * T + 8, y * T + 40)
-				_place_anim(deco, "props32", HANGING[c], anchor)
-				if c == "l":
-					result.lights.append(make_light("light_warm", anchor + Vector2(0, -16), 1.1))
-			elif c in ["S", "C", "b", "D"] or data.legend.has(c) or c in ["M", "R", "H", "T"]:
+				var has_ceiling := cy > 0 and cy >= y - 9
+				if has_ceiling:
+					var anchor := Vector2(x * T + 8, cy * T + 47)
+					if c == "x":
+						anchor = Vector2(x * T + 8, cy * T + 44)
+					_place_anim(deco, "props32", HANGING[c], anchor)
+					if c == "l":
+						result.lights.append(make_light("light_warm", anchor + Vector2(0, -16), 1.1))
+				elif c != "h":
+					var g := ground(x, y)
+					var post := Line2D.new()
+					post.width = 2
+					post.default_color = Color(0.17, 0.12, 0.09)
+					post.points = [g, g - Vector2(0, 58)]
+					post.add_point(g - Vector2(0, 58) + Vector2(4, 0))
+					deco.add_child(post)
+					var top_pt := g - Vector2(-3, 58)
+					_place_anim(deco, "props32", HANGING[c], top_pt + Vector2(0, 47 if c == "l" else 44))
+					deco.add_child(make_shadow(g, 8))
+					if c == "l":
+						result.lights.append(make_light("light_warm", top_pt + Vector2(0, 31), 1.1))
+			elif c in ["S", "C", "b", "D", "k"] or data.legend.has(c) or c in ["M", "R", "H", "T"]:
 				if c == "S":
 					result.markers["start"] = foot
 				elif c == "C":
@@ -260,12 +337,20 @@ func _build_props(deco: Node2D, deco_front: Node2D, result: Dictionary) -> void:
 					result.entities.append({"kind": "vigil", "pos": foot})
 				elif c == "b":
 					result.entities.append({"kind": "bell", "pos": foot})
+				elif c == "k":
+					result.entities.append({"kind": "greatbell", "pos": foot})
 				elif c == "D":
 					result.entities.append({"kind": "seal", "pos": foot})
 				elif data.legend.has(c):
 					var spec: String = data.legend[c]
 					var parts := spec.split(":")
-					result.entities.append({"kind": parts[0], "id": parts[1] if parts.size() > 1 else "", "pos": foot, "tile": Vector2i(x, y)})
+					var epos := foot
+					if parts[0] in ["memory", "relic", "heart", "pin"]:
+						# float a little above the surface they rest on (intentional: they are memories)
+						epos = foot - Vector2(0, 6)
+						if foot.y - (y + 1) * T > 32:
+							epos = Vector2(x * T + 8, (y + 1) * T)
+					result.entities.append({"kind": parts[0], "id": parts[1] if parts.size() > 1 else "", "pos": epos, "tile": Vector2i(x, y)})
 			if LIGHTS.has(c):
 				var L: Array = LIGHTS[c]
 				result.lights.append(make_light(L[0], foot + L[2], L[1]))
