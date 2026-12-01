@@ -94,7 +94,8 @@ def main():
                         else:
                             A0, A1, B0, B1 = x0 + a0, x0 + a1, qx + b0, qx + b1
                         d = max(0, max(A0, B0) - min(A1, B1))
-                        if d <= 7 and (best is None or d < best[0]):
+                        # vertical links need a real overlap (no sideways warps); horizontal doors tolerate a small offset
+                        if (d <= 7 if side in 'WE' else d == 0) and (best is None or d < best[0]):
                             best = (d, q['id'], b0, b1)
                 if best:
                     r['exits'].append(dict(side=side, a0=a0, a1=a1, to=best[1], b0=best[2], b1=best[3]))

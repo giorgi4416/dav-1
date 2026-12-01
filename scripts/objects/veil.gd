@@ -15,6 +15,8 @@ func _ready() -> void:
 	_cs.shape = sh
 	_cs.position = (Vector2(rect.position) + Vector2(rect.size) * 0.5) * 16
 	add_child(_cs)
+	if Game.has_ability("edas_melody"):
+		collision_layer = 0   # the song is known: the veil only lingers visually until approached
 	for y in rect.size.y:
 		for x in rect.size.x:
 			var s := Sprites.make("props16", "veil")

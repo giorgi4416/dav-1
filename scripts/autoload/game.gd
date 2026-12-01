@@ -4,7 +4,7 @@ extends Node
 const SAVE_PATH := "user://hymn_save.json"
 const SETTINGS_PATH := "user://hymn_settings.json"
 const VERSION := 1
-const VERSION_NAME := "ALPHA 0.2.1"
+const VERSION_NAME := "ALPHA 0.2.2"
 
 signal state_changed
 signal settings_changed

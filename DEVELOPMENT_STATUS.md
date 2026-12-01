@@ -1,4 +1,29 @@
-# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.2.1 (Accessibility & Navigation Hotfix)
+# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.2.2 (Descent Bugfix & QA Pass)
+
+## Alpha 0.2.2 — bugs found
+| # | Bug | Where | Root cause | Status |
+|---|---|---|---|---|
+| 1 | **Descending from the Ashen Orchard throws you back up** (the reported bug) | Groves of Ash → Drowned Stair (also Crypt → Old Cistern) | Regression from 0.2.1: the "lift the player out of stone" safety check treated **opened** gates as solid. Dropping through the open gate you landed on the Stair's (open) gate tiles, were lifted above the room's top edge and sent straight back to the Groves. | **Fixed** — only things solid *right now* count; it can never lift you out through the top of a room. |
+| 2 | Opened gates still collided for one frame after a room load (player shoved sideways into a wall in narrow shafts) | Crypt ↔ Cistern shaft | Opened gates were built and then queued for deletion; queued bodies still collide that frame. | **Fixed** — opened gates are never built; veils are non-solid once Eda's Melody is known. |
+| 3 | Crypt shaft not above the Cistern hole — falling warped you 4 tiles sideways | Crypt of Names / Old Cistern | Map data: the shaft (x186–187) and the hole (x190–191) did not line up; the transition code silently warped you. | **Fixed** — shaft realigned; up/down links now require a real overlap (no sideways warps). |
+| 4 | Cistern → Ascent of Bells shortcut sealed; the realigned shaft would also drop you into empty space | Old Cistern | Solid floor above the shaft; shaft not over the Ascent's gate. | **Fixed** — open shaft straight down over the gate. |
+| 5 | Jumping above the Groves' sky could warp you sideways into the Hollow of Names; the Edge had a bogus "up" link | Ashen Orchard | Vertical exits were matched with a tolerance instead of a true overlap. | **Fixed** (data + runtime overlap check). |
+| 6 | Hollow of Names: jumping up into it you usually fell straight back out | Hollow of Names | No ledge under the entrance hole. | **Fixed** — a one-way ledge spans the hole. |
+| 7 | Climbing up through a floor opening sometimes didn't clear the lip | all upward exits | Arrival boost too weak; arrivals not centred in narrow shafts. | **Fixed** — stronger boost, centred arrival. |
+
+## Alpha 0.2.2 — areas tested (headless, real physics, automated)
+- **Every doorway in the game (51)**, walked / fallen / jumped through with real movement, then watched for 1.5 s: correct room, no bounce, not inside terrain, camera inside the room, no hazard damage. **51/51.**
+- **The reported scenario end to end**: Groves of Ash with the gate closed → ring the Silent Bell with the interact button → gate opens → walk into the shaft → fall into the Drowned Stair → land on a floor, no bounce, camera and controls intact. **Pass.**
+- **Room sweep, all 24 rooms**: enemies run 8 s of AI (none leave the room or end up inside terrain); every Vigil / NPC / bell / seal shows a prompt, works through the interact button and returns control & UI; every pickup collects; camera within limits. **94/94.**
+- **Full playtest**: **110/110** for each of the three endings (prologue, Region I main-route bot, bell, Vigil ×3, bosses, save/load, finale).
+- **Progression solver**: ALL REACHABLE; Orchard sealed without Echo Step; Underchoir sealed without Rising Verse; backtracking routes (Cistern ↔ Crypt, Ascent → Cistern, Stair ↔ Groves) linked.
+
+## Alpha 0.2.2 — remaining / unverified
+- **Not verified on a physical Galaxy S23** (no device here). Touch input was tested only through simulated multi-touch events, not on real hardware.
+- Not covered by the bots: full manual combat runs through Regions III–V (boss fights are tested with an invulnerable player; difficulty balance is unverified).
+- The Halls → Drowned Stair water channel sinks you on down into the Flooded Machinery if you arrive underwater — intended route, but it may surprise players.
+- Your screenshot did not come through with the message; if the bug you saw is somewhere other than the Groves gate shaft, please send the room name.
+
 
 ## Alpha 0.2.1 hotfix
 **Bugs found and fixed**

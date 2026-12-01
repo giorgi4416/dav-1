@@ -7,6 +7,11 @@ var group := ""
 var _tiles: TileMapLayer
 
 func _ready() -> void:
+	if Game.is_opened("gate_" + group):
+		# already opened: never build it (a queued-for-free body still collides for a frame)
+		collision_layer = 0
+		queue_free()
+		return
 	collision_layer = 1
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
@@ -20,8 +25,6 @@ func _ready() -> void:
 		for x in rect.size.x:
 			_tiles.set_cell(rect.position + Vector2i(x, y), 0, Vector2i(14, 1))
 	add_child(_tiles)
-	if Game.is_opened("gate_" + group):
-		queue_free()
 
 func open() -> void:
 	Audio.sfx("gate")

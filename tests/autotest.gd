@@ -261,8 +261,12 @@ func _run() -> void:
 			match ex.side:
 				"E": pos = Vector2(size.x + 2, clamp(mid + 8, 0, size.y))
 				"W": pos = Vector2(-2, clamp(mid + 8, 0, size.y))
-				"S": pos = Vector2(mid, size.y + 12)
-				"N": pos = Vector2(mid, -6)
+				"S", "N":
+					var tr: Dictionary = Rooms.ROOMS[ex.to]
+					var lo: float = max(float(room.pos[0]) + float(ex.a0), float(tr.pos[0]) + float(ex.b0))
+					var hi: float = min(float(room.pos[0]) + float(ex.a1), float(tr.pos[0]) + float(ex.b1))
+					var cx: float = ((lo + hi + 1.0) * 0.5 - float(room.pos[0])) * 16.0
+					pos = Vector2(cx, size.y + 12) if ex.side == "S" else Vector2(cx, -6)
 			print("   try exit %s %s %d-%d -> %s cs=%s tr=%s" % [id, ex.side, ex.a0, ex.a1, ex.to, w.cutscene.running, w.transitioning])
 			p.global_position = pos
 			p.velocity = Vector2.ZERO

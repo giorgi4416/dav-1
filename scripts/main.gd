@@ -16,6 +16,14 @@ func _ready() -> void:
 		Engine.set_meta("test_started", true)
 		add_child(load("res://tests/autotest.gd").new())
 		return
+	if "sweep" in args and not Engine.has_meta("test_started"):
+		Engine.set_meta("test_started", true)
+		add_child(load("res://tests/sweep.gd").new())
+		return
+	if "doors" in args and not Engine.has_meta("test_started"):
+		Engine.set_meta("test_started", true)
+		add_child(load("res://tests/doors.gd").new())
+		return
 	if "shots_prologue" in args and not Engine.has_meta("test_started"):
 		Engine.set_meta("test_started", true)
 		add_child(load("res://tests/shots_prologue.gd").new())
@@ -86,7 +94,7 @@ func _ready() -> void:
 	menu.modulate.a = 0.0
 	ui.add_child(menu)
 	_build_menu()
-	var foot := UiTheme.label("THE LAST HYMN — ALPHA 0.2.1  ·  an original game", Color(0.5, 0.47, 0.5))
+	var foot := UiTheme.label("THE LAST HYMN — ALPHA 0.2.2  ·  an original game", Color(0.5, 0.47, 0.5))
 	foot.anchor_top = 1.0; foot.anchor_bottom = 1.0; foot.offset_top = -12; foot.offset_left = 6
 	ui.add_child(foot)
 	Audio.music("title", 2.0)

@@ -308,6 +308,8 @@ func _spawn_entities(res: Dictionary) -> void:
 			entities.add_child(n)
 	var gid: String = room.gates
 	for r in res.gates:
+		if Game.is_opened("gate_" + gid):
+			continue
 		var g := Gate.new()
 		g.rect = r
 		g.group = gid
@@ -479,6 +481,9 @@ func _check_bounds() -> void:
 	var tile_coord := int(floor((p.y - 8) / T)) if side in ["W", "E"] else int(floor(p.x / T))
 	for ex in room.exits:
 		if ex.side == side and tile_coord >= int(ex.a0) - 2 and tile_coord <= int(ex.a1) + 2:
+			if side in ["N", "S"] and not _vertical_overlap(ex, p):
+				continue   # open sky above/below that is not actually over the next room
+
 			_go_through(ex, p)
 			return
 	# no exit here: clamp, or a fatal fall
@@ -491,6 +496,14 @@ func _check_bounds() -> void:
 	elif side == "N":
 		player.global_position.y = -3
 		player.velocity.y = max(player.velocity.y, 0)
+
+## For up/down exits: is the pilgrim really above/below the target room's opening (in world space)?
+func _vertical_overlap(ex: Dictionary, p: Vector2) -> bool:
+	var target: Dictionary = Rooms.ROOMS[ex.to]
+	var gx: float = float(room.pos[0]) * T + p.x
+	var b0: float = (float(target.pos[0]) + float(ex.b0)) * T
+	var b1: float = (float(target.pos[0]) + float(ex.b1) + 1.0) * T
+	return gx >= b0 - 8.0 and gx <= b1 + 8.0
 
 func _go_through(ex: Dictionary, p: Vector2) -> void:
 	if (active_boss and is_instance_valid(active_boss) and active_boss.fighting) or cutscene.running:
@@ -517,11 +530,12 @@ func _go_through(ex: Dictionary, p: Vector2) -> void:
 			local.y = clamp(local.y, b0 + 15, b1)
 		"S":
 			local.y = 4
-			local.x = clamp(local.x, b0 + 6, b1 - 6)
+			local.x = clamp(local.x, b0 + 8, b1 - 8) if b1 - b0 >= 16 else (b0 + b1) * 0.5
 		"N":
 			local.y = tsize.y - 4
-			local.x = clamp(local.x, b0 + 6, b1 - 6)
-			player.velocity.y = min(player.velocity.y, -330.0)
+			local.x = clamp(local.x, b0 + 8, b1 - 8) if b1 - b0 >= 16 else (b0 + b1) * 0.5
+			# climbing up through a floor opening: enough lift to clear the lip and step off onto it
+			player.velocity.y = min(player.velocity.y, -420.0)
 	load_room(ex.to, {"pos": local})
 	player.global_position = _unstick(player.global_position)
 	_cam_pos = _camera_target()
@@ -532,10 +546,20 @@ func _go_through(ex: Dictionary, p: Vector2) -> void:
 ## Never place the pilgrim inside stone after a door: lift him (up to 4 tiles) until body and head are free.
 func _unstick(p: Vector2) -> Vector2:
 	var rows: Array = room.rows
+	var gate_open := Game.is_opened("gate_" + String(room.gates))
+	var melody := Game.has_ability("edas_melody")
+	var rid := room_id
+	# only things that are solid *right now* count: opened gates, broken walls and parted veils do not
 	var solid := func(px: float, py: float) -> bool:
 		var tx := int(clamp(px / T, 0, rows[0].length() - 1))
 		var ty := int(clamp(py / T, 0, rows.size() - 1))
-		return "#BGV".contains(rows[ty][tx])
+		var c: String = rows[ty][tx]
+		match c:
+			"#": return true
+			"G": return not gate_open
+			"V": return not melody
+			"B": return not Game.is_opened("%s_%d_%d" % [rid, tx, ty])
+		return false
 	for i in 5:
 		var blocked := false
 		for dx in [-4.0, 4.0]:
@@ -544,7 +568,10 @@ func _unstick(p: Vector2) -> Vector2:
 					blocked = true
 		if not blocked:
 			return p
-		p.y = floor(p.y / T) * T - (0.0 if fmod(p.y, T) > 0.01 else T)
+		var ny: float = floor(p.y / T) * T - (0.0 if fmod(p.y, T) > 0.01 else T)
+		if ny < 8.0:
+			return p   # never lift out through the top of the room (that would bounce back through the door)
+		p.y = ny
 	return p
 
 func hazard_respawn() -> void:
