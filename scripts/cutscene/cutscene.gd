@@ -225,7 +225,7 @@ func _opening() -> void:
 	p.force_anim("idle")
 	await cam_to(p.global_position + Vector2(160, -60), 2.5)
 	if not _skipped:
-		await show_card("THE LAST HYMN", "ALPHA 0.3", 1.6)
+		await show_card("THE LAST HYMN", "ALPHA 0.3.1", 1.6)
 	Game.mark_seen("opening")
 	cam_release()
 	end()

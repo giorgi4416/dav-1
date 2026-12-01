@@ -1,4 +1,27 @@
-# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.3 (Final Boss Checkpoint & Georgian Localization)
+# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.3.1 (Final Boss Checkpoint Fix)
+
+## Alpha 0.3.1 hotfix — guardian respawn checkpoints
+**Reproduced first:** with a Vigil lit earlier, dying to **the Thousand-Voiced Cantor** respawned the pilgrim in
+*The Singing Descent* — three rooms away. Cause: the Apse of the Cantor (and the other guardian arenas except the
+Heart of the Bell) had no Vigil, so death returned you to the last Vigil you had lit anywhere.
+
+**Fix**
+- A Vigil now stands **inside every guardian arena, right at the entrance** and outside the guardian's wake range:
+  Apse of the Cantor (east door, where you arrive from the Bell Gallery), Sanctum of Candles, the Warden's Garden,
+  the Glass Basin, and (since 0.3) the Heart of the Bell.
+- **A Vigil inside an arena kindles itself the moment you enter the room** — the checkpoint is guaranteed to be
+  active and **saved** before the fight can start. Ordinary Vigils elsewhere are unchanged (kindle on interaction).
+- On death: respawn beside the arena entrance with full health, working controls, the guardian rebuilt at full
+  health and the arena open; walk forward to retry immediately.
+
+**Verified (`-- bossrespawn`, real door entry, real deaths): 80/80** — for each of the 5 guardians (Cantor first):
+walk in through the real door → checkpoint activates on entry → start the fight, take the boss to 40 %, die —
+**three times** — each respawn measured at **16 px from the arena Vigil, in the arena room**, full health,
+controls & UI, boss reset; then wipe memory → reload the save → **Continue starts beside the arena**.
+Regression: playtest 110/110 (English) and 110/110 (Georgian), doorways 57/57, room sweep 104/104 (includes the
+new Vigils), final-checkpoint suite 38/38, progression solver ALL REACHABLE, translations 350/350.
+Not tested on a physical Galaxy S23.
+
 
 ## Alpha 0.3 — completed
 ### Final boss checkpoint

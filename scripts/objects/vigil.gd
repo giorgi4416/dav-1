@@ -15,6 +15,11 @@ func _ready() -> void:
 	add_child(sprite)
 	light = RoomBuilder.make_light("light_warm", Vector2(0, -26), 1.3, 0.6 if lit else 0.15)
 	add_child(light)
+	# A Vigil inside a guardian's arena lights itself the moment the pilgrim enters, so a death in the
+	# fight always returns him right here — never rooms away.
+	var mus: String = Game.world.room.music
+	if (mus == "boss" or mus == "final") and Game.state.get("vigil_room", "") != Game.world.room_id:
+		_kindle.call_deferred()
 
 func can_interact() -> bool:
 	return not Game.world.resting
