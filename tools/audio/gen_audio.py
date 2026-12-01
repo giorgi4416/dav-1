@@ -1,0 +1,337 @@
+"""Original score + sound effects for THE LAST HYMN, synthesized from scratch with numpy.
+Every cue is built around EDA'S MELODY, the leitmotif Ilyan still remembers."""
+import numpy as np, os, wave, subprocess, random
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+OUT = os.path.join(ROOT, 'assets', 'audio')
+SR = 32000
+rng = np.random.default_rng(1234)
+
+def midi(n): return 440.0 * 2 ** ((n - 69) / 12.0)
+def t_arr(d): return np.arange(int(d * SR)) / SR
+
+def env_adsr(n, a, d, s, r, total):
+    e = np.zeros(n)
+    A, D, R = int(a * SR), int(d * SR), int(r * SR)
+    hold = max(0, int(total * SR) - A - D)
+    i = 0
+    seg = min(A, n); e[:seg] = np.linspace(0, 1, A)[:seg]; i = seg
+    seg = min(D, n - i); e[i:i + seg] = np.linspace(1, s, D)[:seg]; i += seg
+    seg = min(hold, n - i); e[i:i + seg] = s; i += seg
+    seg = min(R, n - i); e[i:i + seg] = np.linspace(s, 0, R)[:seg]
+    return e
+
+# ------------------------------------------------------------- instruments
+def musicbox(f, dur=2.5, vel=0.5):
+    t = t_arr(dur)
+    parts = [(1, 1.0, 3.0), (2.0, 0.35, 5.0), (3.01, 0.12, 7.0), (4.2, 0.08, 9.0), (5.4, 0.04, 12)]
+    y = sum(a * np.sin(2 * np.pi * f * k * t) * np.exp(-t * dk) for k, a, dk in parts)
+    y *= np.minimum(1, t * 400)
+    return y * vel
+
+def bell(f, dur=6.0, vel=0.6):
+    t = t_arr(dur)
+    parts = [(0.5, 0.6, 0.5), (1.0, 1.0, 0.8), (1.183, 0.6, 1.0), (1.506, 0.4, 1.3), (2.0, 0.35, 1.6), (2.514, 0.25, 2.0), (2.662, 0.2, 2.4), (3.011, 0.15, 3.0), (4.166, 0.08, 4.0)]
+    y = sum(a * np.sin(2 * np.pi * f * k * t + k) * np.exp(-t * dk) for k, a, dk in parts)
+    y *= np.minimum(1, t * 300)
+    return y * vel * 0.35
+
+def formant_gain(freq, vowel='a'):
+    F = {'a': [(700, 130, 1.0), (1220, 70, 0.5), (2600, 160, 0.25)], 'o': [(450, 80, 1.0), (800, 80, 0.5), (2830, 100, 0.12)],
+         'u': [(325, 50, 1.0), (700, 60, 0.3), (2530, 170, 0.08)]}[vowel]
+    g = 0.02
+    for fc, bw, a in F:
+        g += a / (1 + ((freq - fc) / bw) ** 2)
+    return g
+
+def choir(f, dur, vel=0.4, vowel='a', voices=3, atk=0.6, rel=1.2):
+    t = t_arr(dur + rel)
+    y = np.zeros_like(t)
+    for v in range(voices):
+        det = 1 + (v - (voices - 1) / 2) * 0.004
+        vib = 1 + 0.006 * np.sin(2 * np.pi * (5.0 + v * 0.3) * t + v)
+        ph = 2 * np.pi * np.cumsum(f * det * vib) / SR
+        for k in range(1, 24):
+            if f * k > 5000: break
+            y += formant_gain(f * k * det, vowel) * np.sin(k * ph) / voices
+    e = env_adsr(len(t), atk, 0.3, 0.85, rel, dur)
+    return y * e * vel
+
+def strings(f, dur, vel=0.3, atk=0.8, rel=1.2, bright=10):
+    t = t_arr(dur + rel)
+    y = np.zeros_like(t)
+    for v in range(3):
+        det = 1 + (v - 1) * 0.003
+        vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * t + v * 2)
+        ph = 2 * np.pi * np.cumsum(f * det * vib) / SR
+        for k in range(1, bright):
+            y += np.sin(k * ph) / k / 3 * (0.85 ** k)
+    return y * env_adsr(len(t), atk, 0.4, 0.8, rel, dur) * vel
+
+def organ(f, dur, vel=0.3, atk=0.3, rel=0.8):
+    t = t_arr(dur + rel)
+    y = sum(a * np.sin(2 * np.pi * f * k * t) for k, a in ((0.5, 0.5), (1, 1), (2, 0.5), (3, 0.25), (4, 0.2), (6, 0.08), (8, 0.06)))
+    trem = 1 + 0.03 * np.sin(2 * np.pi * 4.5 * t)
+    return y * trem * env_adsr(len(t), atk, 0.2, 0.9, rel, dur) * vel * 0.4
+
+def pluck(f, dur=1.5, vel=0.4):
+    t = t_arr(dur)
+    y = sum((0.7 ** k) * np.sin(2 * np.pi * f * (k + 1) * t) * np.exp(-t * (3 + k * 2)) for k in range(6))
+    return y * np.minimum(1, t * 800) * vel
+
+def drum(dur=0.8, f0=90, f1=38, vel=0.8, noise=0.2):
+    t = t_arr(dur)
+    f = f1 + (f0 - f1) * np.exp(-t * 18)
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 5)
+    y += noise * rng.standard_normal(len(t)) * np.exp(-t * 30)
+    return y * vel
+
+def noise_band(dur, lo, hi, amp=1.0):
+    n = int(dur * SR)
+    x = rng.standard_normal(n)
+    X = np.fft.rfft(x)
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    m = np.exp(-((np.log(fr + 1) - np.log((lo + hi) / 2)) ** 2) / (2 * (np.log(hi / lo) / 2) ** 2))
+    y = np.fft.irfft(X * m, n)
+    return y / (np.abs(y).max() + 1e-9) * amp
+
+def lowpass(x, fc):
+    X = np.fft.rfft(x); fr = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(X / np.sqrt(1 + (fr / fc) ** 4), len(x))
+
+def reverb(x, secs=2.8, mix=0.35, damp=3000):
+    n = int(secs * SR)
+    ir = rng.standard_normal(n) * np.exp(-np.arange(n) / SR * (6.9 / secs))
+    ir = lowpass(ir, damp)
+    ir[:int(0.02 * SR)] *= np.linspace(0, 1, int(0.02 * SR))
+    ir /= np.sqrt((ir ** 2).sum())
+    N = 1
+    while N < len(x) + n: N *= 2
+    wet = np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x) + n]
+    out = np.zeros(len(x) + n)
+    out[:len(x)] += x * (1 - mix)
+    out += wet * mix * 1.2
+    return out
+
+class Track:
+    def __init__(self, length):
+        self.L = int(length * SR)
+        self.buf = np.zeros(self.L + SR * 12)
+    def add(self, sig, at, gain=1.0):
+        i = int(at * SR)
+        if i >= len(self.buf): return
+        seg = sig[:len(self.buf) - i]
+        self.buf[i:i + len(seg)] += seg * gain
+    def render(self, loop=True, rev=(2.8, 0.35)):
+        y = reverb(self.buf, *rev) if rev else self.buf
+        if loop:
+            out = y[:self.L].copy()
+            tail = y[self.L:]
+            k = 0
+            while k < len(tail):
+                seg = tail[k:k + self.L]; out[:len(seg)] += seg; k += self.L
+        else:
+            out = y
+            nz = np.nonzero(np.abs(out) > 1e-4)[0]
+            out = out[:nz[-1] + 1] if len(nz) else out
+        peak = np.abs(out).max() + 1e-9
+        return out / peak * 0.85
+
+def save(name, y, ogg=True):
+    os.makedirs(os.path.dirname(os.path.join(OUT, name)), exist_ok=True)
+    pcm = (np.clip(y, -1, 1) * 32767).astype(np.int16)
+    wav_path = os.path.join(OUT, name + '.wav')
+    with wave.open(wav_path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+    if ogg:
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav_path, '-c:a', 'libvorbis', '-q:a', '3', os.path.join(OUT, name + '.ogg')], check=True)
+        os.remove(wav_path)
+
+# ------------------------------------------------------------- EDA'S MELODY
+# D dorian. (midi, beats). The phrase Ilyan cannot finish appears truncated in early cues.
+EDA = [(69, 1), (74, 1), (76, .5), (77, .5), (76, 1), (74, 1), (72, 1), (74, 2),
+       (69, 1), (72, 1), (74, .5), (76, .5), (77, 1), (79, 1), (77, .5), (76, .5), (74, 3)]
+EDA_FIRST = EDA[:8]
+CH_DM = [50, 57, 62, 65]; CH_BB = [46, 53, 58, 62]; CH_F = [41, 53, 57, 60]; CH_C = [48, 55, 60, 64]
+CH_GM = [43, 55, 58, 62]; CH_A = [45, 52, 57, 61]
+
+def place_melody(tr, mel, start, bpm, inst, gain=1.0, transpose=0):
+    b = 60 / bpm; t = start
+    for n, d in mel:
+        if n: tr.add(inst(midi(n + transpose), d * b), t, gain)
+        t += d * b
+    return t
+
+def music():
+    # TITLE / "Hymn for Eda" — music box alone, then choir answers
+    bpm = 66; b = 60 / bpm; L = 32 * b * 2
+    tr = Track(L)
+    t = place_melody(tr, EDA, 0.0, bpm, lambda f, d: musicbox(f, 2.4, 0.5))
+    place_melody(tr, EDA, t + b, bpm, lambda f, d: musicbox(f, 2.4, 0.45))
+    for i, ch in enumerate([CH_DM, CH_BB, CH_F, CH_C, CH_DM, CH_GM, CH_BB, CH_A]):
+        for n in ch: tr.add(choir(midi(n), 7 * b, 0.10, 'o'), i * 8 * b, 1)
+    tr.add(noise_band(L, 200, 900, 0.04), 0)
+    save('music/title', tr.render(rev=(3.5, 0.45)))
+
+    # SUNKEN PARISH — organ drone in rain, a far bell, fragments of the melody
+    bpm = 56; b = 60 / bpm; L = 48 * b
+    tr = Track(L)
+    for i, ch in enumerate([CH_DM, CH_BB, CH_DM, CH_C, CH_DM, CH_GM]):
+        for n in ch[:3]: tr.add(organ(midi(n), 7.5 * b, 0.22), i * 8 * b)
+    for i in range(3): tr.add(bell(midi(50), 8, 0.6), (i * 16 + 2) * b)
+    place_melody(tr, EDA_FIRST[:5], 18 * b, bpm, lambda f, d: musicbox(f, 2.2, 0.25))
+    tr.add(noise_band(L, 1500, 7000, 0.10), 0)  # rain
+    save('music/parish', tr.render())
+
+    # ASHEN ORCHARD — slow strings, wind, sparse pentatonic plucks like falling ash
+    bpm = 60; b = 60 / bpm; L = 48 * b
+    tr = Track(L)
+    for i, ch in enumerate([[45, 52, 60], [41, 48, 57], [43, 50, 59], [40, 47, 55], [45, 52, 60], [38, 45, 53]]):
+        for n in ch: tr.add(strings(midi(n), 7.5 * b, 0.18, 2.0, 2.5, 7), i * 8 * b)
+    r = random.Random(5)
+    pent = [69, 72, 74, 76, 79, 81, 84]
+    for k in range(26):
+        tr.add(pluck(midi(r.choice(pent)), 2.0, 0.18), r.uniform(0, L - 2))
+    place_melody(tr, EDA_FIRST, 24 * b, bpm, lambda f, d: pluck(f, 2.2, 0.25), transpose=-12 + 3)
+    w = noise_band(L, 150, 600, 0.12) * (0.6 + 0.4 * np.sin(np.linspace(0, 6 * np.pi, int(L * SR))))
+    tr.add(w, 0)
+    save('music/orchard', tr.render(rev=(3.0, 0.4)))
+
+    # GLASS RESERVOIR — glassy arpeggios, water drips, a deep held drone
+    bpm = 72; b = 60 / bpm; L = 64 * b
+    tr = Track(L)
+    arps = [[64, 67, 71, 74], [62, 66, 69, 74], [60, 64, 67, 71], [62, 66, 69, 72]]
+    for bar in range(16):
+        ch = arps[(bar // 2) % 4]
+        for s in range(8):
+            n = ch[s % 4] + (12 if s >= 4 else 0)
+            tr.add(M(musicbox(midi(n), 1.6, 0.11), bell(midi(n), 1.2, 0.08)), bar * 4 * b + s * 0.5 * b)
+    tr.add(organ(midi(40), L - 2, 0.25, 3, 3), 0)
+    r = random.Random(8)
+    for k in range(30):
+        f0 = r.uniform(900, 1800); t = t_arr(0.15)
+        tr.add(np.sin(2 * np.pi * np.cumsum(f0 * np.exp(-t * 18)) / SR) * np.exp(-t * 30) * 0.25, r.uniform(0, L))
+    save('music/reservoir', tr.render(rev=(4.0, 0.5)))
+
+    # UNDERCHOIR — choir chords, unsettling clusters, bells far below
+    bpm = 50; b = 60 / bpm; L = 40 * b
+    tr = Track(L)
+    for i, ch in enumerate([CH_DM, [46, 53, 58, 61], CH_GM, [45, 52, 56, 61], CH_DM]):
+        for n in ch: tr.add(choir(midi(n), 7.5 * b, 0.12, 'a' if i % 2 == 0 else 'o', 3, 2.0, 2.0), i * 8 * b)
+    for i in range(5): tr.add(bell(midi(38 + (i % 2) * 3), 7, 0.8), (i * 8 + 4) * b)
+    place_melody(tr, EDA_FIRST, 8 * b, bpm, lambda f, d: choir(f, d * b * 0.9, 0.07, 'u', 2, 0.3, 0.8), transpose=-12)
+    save('music/underchoir', tr.render(rev=(5.0, 0.55)))
+
+    # THE LAST BELL — tolls and spectral voices; the full melody in a high, distant choir
+    bpm = 48; b = 60 / bpm; L = 48 * b
+    tr = Track(L)
+    for i in range(6): tr.add(bell(midi(38), 9, 1.0), i * 8 * b); tr.add(bell(midi(45), 6, 0.4), i * 8 * b + 4 * b)
+    place_melody(tr, EDA, 4 * b, bpm, lambda f, d: choir(f, d * b, 0.09, 'u', 3, 0.5, 1.2))
+    tr.add(organ(midi(26), L - 3, 0.3, 4, 3), 0)
+    save('music/lastbell', tr.render(rev=(6.0, 0.6)))
+
+    # BOSS — ostinato strings, war drums, choir stabs
+    bpm = 116; b = 60 / bpm; L = 32 * b
+    tr = Track(L)
+    ost = [50, 50, 53, 52, 50, 50, 55, 53]
+    for bar in range(8):
+        root = [0, 0, -2, -4, 0, 0, 3, -1][bar]
+        for s, n in enumerate(ost):
+            tr.add(strings(midi(n + root - 12), 0.45 * b, 0.35, 0.01, 0.15, 12), bar * 4 * b + s * 0.5 * b)
+        for k in (0, 1.5, 2, 3, 3.5):
+            tr.add(drum(0.6, 110 if k in (0, 2) else 150, 40, 0.8 if k in (0, 2) else 0.45, 0.3), bar * 4 * b + k * b)
+        if bar % 2 == 0:
+            for n in ([62, 65, 69] if bar % 4 == 0 else [58, 62, 65]):
+                tr.add(choir(midi(n), 1.6 * b, 0.11, 'a', 3, 0.05, 0.6), bar * 4 * b)
+    for i in range(4): tr.add(bell(midi(50), 4, 0.5), i * 8 * b)
+    save('music/boss', tr.render(rev=(2.0, 0.25)))
+
+    # FINAL — the melody itself as a battle hymn
+    bpm = 104; b = 60 / bpm; L = 40 * b
+    tr = Track(L)
+    t = place_melody(tr, EDA, 4 * b, bpm, lambda f, d: choir(f, d * b, 0.13, 'a', 4, 0.05, 0.4))
+    for bar in range(10):
+        for k in (0, 1, 2, 2.5, 3):
+            tr.add(drum(0.7, 100, 36, 0.7, 0.25), bar * 4 * b + k * b)
+        ch = [CH_DM, CH_BB, CH_F, CH_C, CH_DM, CH_GM, CH_BB, CH_A, CH_DM, CH_DM][bar]
+        for s in range(8):
+            tr.add(strings(midi(ch[s % 3] - 12), 0.45 * b, 0.22, 0.01, 0.15, 10), bar * 4 * b + s * 0.5 * b)
+        tr.add(bell(midi(ch[0]), 3, 0.5), bar * 4 * b)
+    save('music/final', tr.render(rev=(2.6, 0.3)))
+
+    # ENDING — music box and choir, the melody finally finished, resolving to D major
+    bpm = 60; b = 60 / bpm; L = 40 * b
+    tr = Track(L)
+    t = place_melody(tr, EDA, 0, bpm, lambda f, d: musicbox(f, 2.5, 0.45))
+    place_melody(tr, EDA, t + b, bpm, lambda f, d: choir(f, d * b, 0.1, 'o', 3, 0.3, 1.0))
+    place_melody(tr, EDA, t + b, bpm, lambda f, d: musicbox(f, 2.5, 0.3), transpose=12)
+    for i, ch in enumerate([CH_DM, CH_BB, CH_F, CH_C, [50, 57, 62, 66]]):
+        for n in ch: tr.add(strings(midi(n), 7.5 * b, 0.14, 2.0, 3.0, 8), i * 8 * b)
+    tr.add(bell(midi(62), 10, 0.6), 32 * b)
+    save('music/ending', tr.render(loop=False, rev=(4.0, 0.45)))
+
+    # MEMORY sting — the fragment, played once
+    tr = Track(6)
+    place_melody(tr, EDA_FIRST[:6], 0, 80, lambda f, d: musicbox(f, 2.0, 0.5))
+    save('music/memory', tr.render(loop=False, rev=(3.0, 0.5)))
+
+def M(*a):
+    n = max(len(x) for x in a)
+    y = np.zeros(n)
+    for x in a: y[:len(x)] += x
+    return y
+
+def sfx():
+    def S(name, y, rev=None):
+        if rev: y = reverb(y, *rev)
+        y = y / (np.abs(y).max() + 1e-9) * 0.9
+        save('sfx/' + name, y, ogg=False)
+    t = t_arr
+    def swish(d, f0, f1, amp=1.0):
+        n = noise_band(d, f0, f1, 1.0)
+        tt = t(d)
+        e = np.sin(np.pi * np.minimum(1, tt / d)) ** 2
+        return n * e * amp
+    S('swing1', swish(0.18, 900, 4000)); S('swing2', swish(0.2, 700, 3500)); S('swing3', M(swish(0.28, 400, 3000), drum(0.28, 140, 60, 0.3, 0)[:int(0.28 * SR)]))
+    S('heavy', M(swish(0.4, 300, 2500), bell(midi(62), 0.4, 0.4)[:int(0.4 * SR)]))
+    hit = drum(0.25, 220, 70, 0.8, 0.9) + noise_band(0.25, 2000, 6000, 0.3) * np.exp(-t(0.25) * 30)
+    S('hit', hit)
+    S('enemy_hurt', M(drum(0.3, 300, 120, 0.6, 0.5), choir(midi(52), 0.2, 0.3, 'u', 1, 0.01, 0.1)[:int(0.3 * SR)]))
+    S('parry', M(bell(midi(86), 1.2, 1.0), bell(midi(93), 1.2, 0.5), noise_band(1.2, 3000, 8000, 0.2) * np.exp(-t(1.2) * 20)), (1.5, 0.3))
+    S('dodge', swish(0.25, 300, 1500, 0.8))
+    S('jump', M(swish(0.12, 500, 2000, 0.6), drum(0.12, 200, 120, 0.2, 0)))
+    S('land', drum(0.15, 120, 50, 0.7, 0.6))
+    S('step', noise_band(0.05, 300, 1500) * np.exp(-t(0.05) * 60))
+    S('hurt', M(drum(0.35, 160, 50, 0.8, 0.6), strings(midi(49), 0.2, 0.4, 0.01, 0.1, 12)[:int(0.35 * SR)]))
+    S('death', M(bell(midi(38), 3.0, 1.0), choir(midi(50), 1.5, 0.4, 'o', 3, 0.2, 1.4)[:int(3.0 * SR)]), (3, 0.5))
+    vig = np.zeros(int(3 * SR))
+    for i, n in enumerate([62, 69, 74, 78]):
+        s = bell(midi(n), 2.4, 0.6); k = int(i * 0.12 * SR); vig[k:k + len(s)] += s[:len(vig) - k]
+    S('checkpoint', vig, (2.5, 0.4))
+    pk = np.zeros(int(1.4 * SR))
+    for i, n in enumerate([74, 79, 86]):
+        s = musicbox(midi(n), 1.0, 0.6); k = int(i * 0.08 * SR); pk[k:k + len(s)] += s[:len(pk) - k]
+    S('pickup', pk, (1.5, 0.3))
+    S('ui_move', musicbox(midi(81), 0.15, 0.6)); S('ui_ok', M(musicbox(midi(86), 0.4, 0.6), musicbox(midi(81), 0.4, 0.3))); S('ui_back', musicbox(midi(74), 0.3, 0.6))
+    S('toll', bell(midi(57), 3.0, 1.0), (2.5, 0.4))
+    S('wave', M(bell(midi(69), 0.8, 0.8), swish(0.8, 800, 4000, 0.4)))
+    S('break', M(drum(0.6, 90, 30, 1.0, 1.0), noise_band(0.6, 200, 2000, 0.6) * np.exp(-t(0.6) * 6)))
+    S('gate', M(organ(midi(38), 1.2, 0.8, 0.05, 0.6)[:int(1.8 * SR)], noise_band(1.8, 100, 600, 0.3) * np.exp(-t(1.8) * 2)))
+    S('heal', M(musicbox(midi(74), 1.5, 0.5), musicbox(midi(81), 1.5, 0.3)), (2, 0.4))
+    S('dash', M(swish(0.22, 1200, 6000), bell(midi(88), 0.22, 0.3)[:int(0.22 * SR)]))
+    S('splash', noise_band(0.5, 400, 3000) * np.exp(-t(0.5) * 9))
+    S('shoot', M(swish(0.18, 1500, 5000, 0.5), pluck(midi(76), 0.18, 0.6)))
+    S('slam', M(drum(0.9, 80, 28, 1.0, 0.8), noise_band(0.9, 60, 400, 0.8) * np.exp(-t(0.9) * 5)))
+    S('roar', M(choir(midi(38), 1.5, 0.6, 'a', 4, 0.1, 0.6), choir(midi(44), 1.5, 0.4, 'o', 3, 0.1, 0.6)), (2.5, 0.4))
+    S('blip', musicbox(midi(88), 0.05, 0.4))
+    S('telegraph', M(bell(midi(93), 0.5, 0.7), bell(midi(94), 0.5, 0.5)))
+    S('flame', noise_band(0.8, 200, 1200) * env_adsr(int(0.8 * SR), 0.05, 0.2, 0.6, 0.4, 0.4))
+    S('glass', M(bell(midi(96), 0.8, 0.6), bell(midi(101), 0.6, 0.4)[:int(0.8 * SR)], noise_band(0.8, 4000, 9000, 0.2) * np.exp(-t(0.8) * 12)))
+    S('door', M(organ(midi(31), 2.5, 0.9, 0.3, 1.0)[:int(3.5 * SR)], bell(midi(43), 3.5, 0.6)), (3, 0.5))
+    S('memory', M(musicbox(midi(74), 2.0, 0.5), musicbox(midi(78), 2.0, 0.3)), (3, 0.5))
+    S('boss_die', M(bell(midi(38), 5, 1.0), choir(midi(50), 3, 0.5, 'o', 3, 0.2, 2)[:int(5 * SR)]), (4, 0.5))
+
+if __name__ == '__main__':
+    import sys
+    if 'sfx' in sys.argv or len(sys.argv) == 1: sfx(); print('sfx done')
+    if 'music' in sys.argv or len(sys.argv) == 1: music(); print('music done')

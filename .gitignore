@@ -1,0 +1,9 @@
+.godot/
+
+export/
+build/
+*.apk
+*.aab
+*.keystore
+tools/art/sprite_meta.json
+__pycache__/

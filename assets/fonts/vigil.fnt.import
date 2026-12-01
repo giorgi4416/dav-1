@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cddecb8grlseh"
+path="res://.godot/imported/vigil.fnt-b18cb2724b815d926eeaf1be0f5a6e1d.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/vigil.fnt"
+dest_files=["res://.godot/imported/vigil.fnt-b18cb2724b815d926eeaf1be0f5a6e1d.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
