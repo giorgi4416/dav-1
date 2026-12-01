@@ -7,3 +7,4 @@ build/
 *.keystore
 tools/art/sprite_meta.json
 __pycache__/
+web/
