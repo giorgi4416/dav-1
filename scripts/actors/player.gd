@@ -98,6 +98,9 @@ func refill() -> void:
 
 func revive() -> void:
 	dead = false
+	control_locked = false
+	auto_move = 0.0
+	_invuln = 1.5
 	state = S.NORMAL
 	velocity = Vector2.ZERO
 	_invuln = 1.0

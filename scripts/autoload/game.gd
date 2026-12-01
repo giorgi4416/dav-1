@@ -4,7 +4,7 @@ extends Node
 const SAVE_PATH := "user://hymn_save.json"
 const SETTINGS_PATH := "user://hymn_settings.json"
 const VERSION := 1
-const VERSION_NAME := "ALPHA 0.2.2"
+const VERSION_NAME := "ALPHA 0.3"
 
 signal state_changed
 signal settings_changed
@@ -18,7 +18,7 @@ const ABILITY_NAMES := {
 
 var settings := {
 	"music": 0.8, "sfx": 0.9, "controls_scale": 1.0, "controls_opacity": 0.65,
-	"layout": 0, "haptics": true, "shake": true, "show_fps": false, "fixed_stick": false,
+	"layout": 0, "haptics": true, "shake": true, "show_fps": false, "fixed_stick": false, "lang": "en",
 }
 
 var state := {}
@@ -30,6 +30,7 @@ var in_gameplay := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	_setup_translations()
 	load_settings()
 	reset_state()
 
@@ -90,23 +91,23 @@ func memory_count() -> int:
 func objective() -> String:
 	if not has_item("mem_lullaby"):
 		if flag("bell_hint"):
-			return "Find the golden memory of Eda in the Parish Square."
-		return "Follow the road east, into the Sunken Parish."
+			return tr("Find the golden memory of Eda in the Parish Square.")
+		return tr("Follow the road east, into the Sunken Parish.")
 	if not is_opened("gate_parish_nave"):
-		return "Return to the great bell in the Nave of St. Ulme."
+		return tr("Return to the great bell in the Nave of St. Ulme.")
 	if not boss_defeated("abbess"):
-		return "Climb the Nave to the Belfry. The Sanctum of Candles lies beyond."
+		return tr("Climb the Nave to the Belfry. The Sanctum of Candles lies beyond.")
 	if not boss_defeated("warden"):
-		return "Cross the broken bridge east of the Sanctum. (Dodge in mid-air: Echo Step)"
+		return tr("Cross the broken bridge east of the Sanctum. (Dodge in mid-air: Echo Step)")
 	if not is_opened("gate_orchard_groves"):
-		return "Ring the Silent Bell in the Groves of Ash with a Toll Strike."
+		return tr("Ring the Silent Bell in the Groves of Ash with a Toll Strike.")
 	if not boss_defeated("ondrel"):
-		return "Descend the Drowned Stair. Find the Glass Basin."
+		return tr("Descend the Drowned Stair. Find the Glass Basin.")
 	if not boss_defeated("cantor"):
-		return "Climb the high ledge of the Glass Basin into the Underchoir."
+		return tr("Climb the high ledge of the Glass Basin into the Underchoir.")
 	if not is_opened("seal"):
-		return "Bring the four Verses to the Seal in the Crypt of Names."
-	return "Descend to the Heart of the Bell."
+		return tr("Bring the four Verses to the Seal in the Crypt of Names.")
+	return tr("Descend to the Heart of the Bell.")
 
 ## Where the current objective is: [room_id, legend spec or map char]. Used by the compass.
 func objective_target() -> Array:
@@ -175,7 +176,23 @@ func load_settings() -> void:
 func apply_settings() -> void:
 	if has_node("/root/Audio"):
 		get_node("/root/Audio").apply_volumes()
+	var lang := String(settings.get("lang", "en"))
+	if lang != "en" and lang != "ka":
+		lang = "en"
+		settings.lang = "en"
+	TranslationServer.set_locale(lang)
+	UiTheme.apply_lang()
 	settings_changed.emit()
+
+## Georgian is a Translation keyed by the English source text (scripts/data/lang_ka.gd).
+## Controls translate their own text automatically; drawn text and story lines go through tr().
+func _setup_translations() -> void:
+	var KA = load("res://scripts/data/lang_ka.gd")
+	var tr_ka := Translation.new()
+	tr_ka.locale = "ka"
+	for k in KA.T.keys():
+		tr_ka.add_message(k, KA.T[k])
+	TranslationServer.add_translation(tr_ka)
 
 func set_setting(k: String, v) -> void:
 	settings[k] = v

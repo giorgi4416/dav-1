@@ -1,0 +1,8 @@
+assets/fonts/unifont_ka.otf is a subset (Latin, Georgian, punctuation) of GNU Unifont 15.1.01
+by Roman Czyborra, Paul Hardy and contributors — https://unifoundry.com/unifont/
+
+GNU Unifont is dual-licensed under
+  * the SIL Open Font License, Version 1.1 (https://openfontlicense.org), and
+  * the GNU General Public License v2 or later with the GNU Font Embedding Exception.
+This game uses it under the SIL Open Font License 1.1. The subset is not renamed for sale;
+it is bundled unmodified in glyph design, only reduced in character coverage.

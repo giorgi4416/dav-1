@@ -88,14 +88,30 @@ func _input(event: InputEvent) -> void:
 		else:
 			advanced.emit()
 
+## Panel geometry per language: Georgian (16 px Unifont, longer words) needs a taller, wider box.
+func _layout() -> void:
+	var ka := UiTheme.is_ka()
+	var half := 216.0 if ka else 190.0
+	panel.offset_left = -half; panel.offset_right = half
+	panel.offset_top = -92.0 if ka else -66.0
+	text_label.custom_minimum_size = Vector2(half * 2 - 20, 54 if ka else 32)
+	name_label.add_theme_font_size_override("font_size", UiTheme.fs(10))
+	text_label.add_theme_font_size_override("normal_font_size", UiTheme.fs(10))
+	arrow.offset_left = half - 14; arrow.offset_right = half - 4
+	choice_box.offset_left = -130.0 if ka else -90.0
+	choice_box.offset_right = 130.0 if ka else 90.0
+	choice_box.offset_top = -200.0 if ka else -150.0
+	choice_box.offset_bottom = -98.0 if ka else -72.0
+
 func say(lines: Array) -> void:
 	visible = true
 	for l in lines:
 		var who: String = l[0]
-		name_label.text = Story.SPEAKERS.get(who, who)
+		_layout()
+		name_label.text = tr(Story.SPEAKERS.get(who, who))
 		name_label.add_theme_color_override("font_color", NAME_COLORS.get(who, Color(0.93, 0.82, 0.48)))
 		name_label.visible = name_label.text != ""
-		_full = l[1]
+		_full = tr(l[1])
 		var italic: bool = who == "" or _full.begins_with("*")
 		text_label.text = _full
 		text_label.add_theme_color_override("default_color", Color(0.75, 0.73, 0.7) if italic else Color(0.95, 0.92, 0.85))
@@ -108,9 +124,10 @@ func say(lines: Array) -> void:
 
 func choose(prompt: Array, options: Array) -> int:
 	visible = true
-	name_label.text = Story.SPEAKERS.get(prompt[0], prompt[0])
+	_layout()
+	name_label.text = tr(Story.SPEAKERS.get(prompt[0], prompt[0]))
 	name_label.visible = name_label.text != ""
-	text_label.text = prompt[1]
+	text_label.text = tr(prompt[1])
 	text_label.visible_characters = -1
 	_typing = false
 	_wait_choice = true
@@ -118,8 +135,8 @@ func choose(prompt: Array, options: Array) -> int:
 		c.queue_free()
 	for i in options.size():
 		var opt = options[i]
-		var b := UiTheme.button(opt.text, func(): chosen.emit(i))
-		b.custom_minimum_size = Vector2(180, 22)
+		var b := UiTheme.button(tr(opt.text), func(): chosen.emit(i))
+		b.custom_minimum_size = Vector2(240 if UiTheme.is_ka() else 180, 26 if UiTheme.is_ka() else 22)
 		b.disabled = not opt.get("enabled", true)
 		choice_box.add_child(b)
 	await get_tree().process_frame

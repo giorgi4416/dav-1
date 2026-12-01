@@ -15,12 +15,12 @@ var _stick_base: Texture2D
 var _stick_knob: Texture2D
 var _hidden := false
 var _interact_node: Node = null
-var font: Font
+var font: Font:
+	get: return UiTheme.font()
 var margins := Vector4.ZERO
 
 func _ready() -> void:
 	layer = 11
-	font = UiTheme.font()
 	for k in ICONS:
 		_tex[k] = load("res://assets/ui/icon_%s.png" % k)
 	_base_up = load("res://assets/ui/btn_up.png")
@@ -225,6 +225,7 @@ func _on_draw() -> void:
 		if b.flash > 0:
 			ctl.draw_arc(b.pos, br + 2, 0, TAU, 24, Color(0.93, 0.82, 0.48, b.flash * 5 * a), 1.0)
 		if b.id == "interact" and _interact_node:
-			var t: String = _interact_node.prompt() if _interact_node.has_method("prompt") else "Interact"
-			var sw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			ctl.draw_string(font, b.pos + Vector2(-sw * 0.5, br + 10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.93, 0.82, 0.48, a + 0.2))
+			var t: String = tr(_interact_node.prompt() if _interact_node.has_method("prompt") else "Interact")
+			var fsz := UiTheme.fs(10)
+			var sw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+			ctl.draw_string(font, b.pos + Vector2(-sw * 0.5, br + 10 + (4 if UiTheme.is_ka() else 0)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(0.93, 0.82, 0.48, a + 0.2))

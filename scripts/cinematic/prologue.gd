@@ -69,10 +69,20 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(fade)
 	skip_btn = UiTheme.button("Skip  >>", _skip)
+	if UiTheme.is_ka():
+		bars[0].offset_bottom = 30
+		bars[1].offset_top = -44
+		caption.offset_top = -42
+		caption.offset_bottom = -2
+		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		caption.offset_left = 10; caption.offset_right = -10
 	skip_btn.custom_minimum_size = Vector2(72, 22)
 	skip_btn.anchor_left = 1.0; skip_btn.anchor_right = 1.0
 	skip_btn.offset_left = -80; skip_btn.offset_right = -8; skip_btn.offset_top = 2; skip_btn.offset_bottom = 24
 	skip_btn.modulate.a = 0.8
+	if UiTheme.is_ka():
+		skip_btn.offset_left = -140
+		skip_btn.offset_bottom = 28
 	ui.add_child(skip_btn)
 	Audio.stop_music(0.5)
 	music = AudioStreamPlayer.new()
@@ -103,7 +113,8 @@ func at(t: float) -> void:
 		await get_tree().process_frame
 
 func say(text: String, hold := 3.0) -> void:
-	caption.text = text
+	caption.text = tr(text)
+	caption.add_theme_font_size_override("font_size", UiTheme.fs(10))
 	var tw := create_tween()
 	tw.tween_property(caption, "modulate:a", 1.0, 0.8)
 	tw.tween_interval(hold)

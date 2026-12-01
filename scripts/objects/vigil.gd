@@ -28,7 +28,7 @@ func interact(player) -> void:
 		return
 	player.velocity.x = 0
 	var first := not Game.is_opened("vigil_" + w.room_id)
-	if first:
+	if first or Game.state.get("vigil_room", "") != w.room_id:
 		_kindle()
 	var idx: int = await w.dialogue.choose(["", "A Vigil candle. Its flame does not move in the wind."],
 		[{"text": "Rest  (heal & save)"}, {"text": "Leave"}])
@@ -36,9 +36,19 @@ func interact(player) -> void:
 		w.rest_at_vigil()
 
 func _kindle() -> void:
-	Game.mark_opened("vigil_" + Game.world.room_id)
+	## Kindling activates the Vigil permanently: it becomes the respawn point and is saved at once.
+	var w = Game.world
+	Game.mark_opened("vigil_" + w.room_id)
+	Game.state.vigil_room = w.room_id
+	Game.state.spawn = "vigil"
 	sprite.play("vigil_on")
 	create_tween().tween_property(light, "modulate:a", 0.6, 0.6)
 	Audio.sfx("checkpoint")
-	Fx.burst(global_position + Vector2(0, -26), Color(1, 0.8, 0.4), 20, 50, 1.0, -50)
-	Game.world.hud.toast("Vigil kindled — your respawn point", 2.5)
+	Game.haptic(40)
+	Fx.burst(global_position + Vector2(0, -26), Color(1, 0.8, 0.4), 28, 60, 1.2, -50)
+	Fx.spawn("parry_ring", global_position + Vector2(0, -26), false, 0, 2.5, true)
+	Fx.spawn("parry_ring", global_position + Vector2(0, -26), false, 0, 4.0, true)
+	Fx.flash(Color(1, 0.85, 0.55, 0.25), 0.5)
+	w.autosave()
+	w.hud.save_indicator()
+	w.hud.toast("Vigil kindled — you will return here", 3.0)

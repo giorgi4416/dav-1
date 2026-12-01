@@ -40,7 +40,7 @@ func interact(player) -> void:
 	var v := int(Game.state.verses)
 	if v < 4:
 		await Game.world.cutscene.talk([["", "A seal of black bronze. Four empty sockets, shaped like notes of a hymn."],
-			["", "Verses of the Bell: %d of 4." % v], ["ilyan", "Something is singing behind it."]], self)
+			["", tr("Verses of the Bell: %d of 4.") % v], ["ilyan", "Something is singing behind it."]], self)
 		return
 	_open = true
 	Game.mark_opened("seal")

@@ -10,6 +10,7 @@ const SCALE := 0.75
 var pan := Vector2.ZERO
 var _drag := false
 var _font: Font
+var _fsz := 10
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(250, 170)
@@ -18,6 +19,7 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_font = UiTheme.font()
+	_fsz = UiTheme.fs(10)
 	# center on the current room
 	if Game.world:
 		var r: Dictionary = Rooms.ROOMS[Game.world.room_id]
@@ -67,8 +69,8 @@ func _draw() -> void:
 		var pp: Vector2 = (Vector2(r2.pos[0], r2.pos[1]) * 16 + Game.world.player.global_position) / 16.0 * SCALE + center + pan
 		var blink := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0)
 		draw_circle(pp, 3.0, Color(0.53, 0.93, 0.9, blink))
-		draw_string(_font, Vector2(6, 12), Rooms.ROOMS[Game.world.room_id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.93, 0.82, 0.48))
-	draw_string(_font, Vector2(6, size.y - 5), "Drag to look around   o Vigil   # Guardian", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.6, 0.58, 0.55))
+		draw_string(_font, Vector2(6, 4 + _fsz), tr(Rooms.ROOMS[Game.world.room_id].name), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz, Color(0.93, 0.82, 0.48))
+	draw_string(_font, Vector2(6, size.y - 5), tr("Drag to look around   o Vigil   # Guardian"), HORIZONTAL_ALIGNMENT_LEFT, size.x - 10, _fsz, Color(0.6, 0.58, 0.55))
 
 func _process(_d: float) -> void:
 	queue_redraw()

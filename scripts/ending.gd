@@ -155,11 +155,12 @@ func _say(text: String, hold := 3.6) -> void:
 func _run(ending: String) -> void:
 	var data: Dictionary = Story.ENDINGS[ending]
 	await get_tree().create_timer(1.5).timeout
-	title_l.text = data.title
+	title_l.text = tr(data.title)
+	title_l.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	create_tween().tween_property(title_l, "modulate:a", 1.0, 2.0)
 	await get_tree().create_timer(1.5).timeout
 	for line in data.lines:
-		await _say(line, 2.6 + line.length() * 0.03)
+		await _say(tr(line), 2.6 + line.length() * 0.03)
 	create_tween().tween_property(title_l, "modulate:a", 0.0, 1.5)
 	await get_tree().create_timer(1.5).timeout
 	_roll_credits(ending)
@@ -170,8 +171,8 @@ func _roll_credits(ending: String) -> void:
 	credits.size = Vector2(_vs().x, 0)
 	credits.position = Vector2(0, _vs().y)
 	var ec := {"keeper": "The Keeper's Silence", "unsung": "The Unsung Dawn", "lullaby": "Lullaby"}
-	var others := "\n\nThere are three endings.\nEach is a different way to love someone you have lost." if ending != "lullaby" else "\n\nYou remembered everything."
-	credits.text = "THE LAST HYMN\n\nEnding: %s%s\n\n\nIlyan, a pilgrim\nEda, who sang\n\nMaud, the Lamplighter\nTobiah, Keeper of the Slate\nOsk, the Ferryman\nSister Wren\nAurel, the Bellwright\n\nSister Vessane\nMaelor\nSaint Ondrel\nThe Thousand-Voiced Cantor\n\n\nStory, art, music and code\nmade for this game\n\nBuilt with Godot Engine\n\n\nMemories found: %d / 8\nTime: %s\n\n\nThank you for remembering." % [ec.get(ending, ""), others, Game.memory_count(), _fmt_time(Game.playtime)]
+	var others: String = "\n\n" + (tr("There are three endings.\nEach is a different way to love someone you have lost.") if ending != "lullaby" else tr("You remembered everything."))
+	credits.text = tr("THE LAST HYMN\n\nEnding: %s%s\n\n\nIlyan, a pilgrim\nEda, who sang\n\nMaud, the Lamplighter\nTobiah, Keeper of the Slate\nOsk, the Ferryman\nSister Wren\nAurel, the Bellwright\n\nSister Vessane\nMaelor\nSaint Ondrel\nThe Thousand-Voiced Cantor\n\n\nStory, art, music and code\nmade for this game\n\nBuilt with Godot Engine\n\n\nMemories found: %d / 8\nTime: %s\n\n\nThank you for remembering.") % [tr(ec.get(ending, "")), others, Game.memory_count(), _fmt_time(Game.playtime)]
 	ui.add_child(credits)
 	_scroll = true
 

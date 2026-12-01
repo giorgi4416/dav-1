@@ -700,7 +700,7 @@ func unlock_arena() -> void:
 
 # ============================================================ pause
 func request_pause() -> void:
-	if not get_tree().paused and not cutscene.running and not player.dead:
+	if not get_tree().paused and not cutscene.running and not player.dead and not resting and not transitioning:
 		pause_menu.open()
 
 func toggle_pause() -> void:

@@ -15,6 +15,8 @@ func _start() -> void:
 	reparent(get_tree().root)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for a in OS.get_cmdline_user_args():
+		if a == "lang=ka":
+			Game.set_setting("lang", "ka")
 		if a.begins_with("ending="):
 			choice_index = ["keeper", "unsung", "lullaby"].find(a.substr(7))
 	await _run()
@@ -313,7 +315,7 @@ func _run() -> void:
 		gb.interact(w.player)
 		await wait_until(func(): return not w.cutscene.running, 20.0)
 		check(not Game.is_opened("gate_parish_nave") and Game.flag("bell_hint"), "without the memory the bell explains what is missing")
-		check(Game.objective().contains("golden memory"), "objective points to the memory: " + Game.objective())
+		check(Game.objective() == TranslationServer.translate("Find the golden memory of Eda in the Parish Square."), "objective points to the memory: " + Game.objective())
 	# ---------------- memory pickup → vision
 	w.load_room("parish_square", {})
 	await frames(3)

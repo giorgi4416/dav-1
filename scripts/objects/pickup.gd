@@ -80,12 +80,12 @@ func _collect(p: Player) -> void:
 			Game.world.player.velocity = Vector2.ZERO
 			await Game.world.cutscene.memory_vision(item_id)
 			if is_instance_valid(Game.world):
-				Game.world.hud.toast("Memory kept (%d/8) — see Pause > Memories" % Game.memory_count(), 4.0)
+				Game.world.hud.toast(tr("Memory kept (%d/8) — see Pause > Memories") % Game.memory_count(), 4.0)
 				Game.world.hud.refresh_objective(true)
 		"relic":
 			Game.state.relics.append(item_id)
 			var r: Dictionary = Story.RELICS.get(item_id, {"name": "?", "text": ""})
-			Game.world.hud.toast("Relic found: " + r.name, 3.0)
+			Game.world.hud.toast(tr("Relic found: %s") % tr(r.name), 3.0)
 		"heart":
 			Game.state.items.append(item_id)
 			Game.state.hp_max += 1

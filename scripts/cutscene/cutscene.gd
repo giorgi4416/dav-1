@@ -94,6 +94,8 @@ func begin(letterbox := true, hud := true, skippable := false) -> void:
 	_skipped = false
 	_skippable = skippable
 	skip_btn.visible = skippable
+	skip_btn.offset_left = -140 if UiTheme.is_ka() else -70
+	skip_btn.offset_bottom = 28 if UiTheme.is_ka() else 22
 	W.player.control_locked = true
 	W.player.auto_move = 0.0
 	W.touch.release_all()
@@ -136,7 +138,8 @@ func cam_release() -> void:
 func show_caption(text: String, t := 3.0) -> void:
 	if _skipped:
 		return
-	caption.text = text
+	caption.text = tr(text)
+	caption.add_theme_font_size_override("font_size", UiTheme.fs(10))
 	var tw := create_tween()
 	tw.tween_property(caption, "modulate:a", 1.0, 0.8)
 	tw.tween_interval(t)
@@ -144,8 +147,10 @@ func show_caption(text: String, t := 3.0) -> void:
 	await tw.finished
 
 func show_card(title: String, sub: String, t := 2.5) -> void:
-	card_title.text = title
-	card_sub.text = sub
+	card_title.text = tr(title)
+	card_sub.text = tr(sub)
+	card_title.add_theme_font_size_override("font_size", UiTheme.fs(20) if UiTheme.font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.fs(20)).x < root.size.x - 40 else UiTheme.fs(10))
+	card_sub.add_theme_font_size_override("font_size", UiTheme.fs(10))
 	var tw := create_tween().set_parallel()
 	tw.tween_property(card_title, "modulate:a", 1.0, 0.6)
 	tw.tween_property(card_sub, "modulate:a", 1.0, 1.0).set_delay(0.3)
@@ -220,7 +225,7 @@ func _opening() -> void:
 	p.force_anim("idle")
 	await cam_to(p.global_position + Vector2(160, -60), 2.5)
 	if not _skipped:
-		await show_card("THE LAST HYMN", "ALPHA 0.2.2", 1.6)
+		await show_card("THE LAST HYMN", "ALPHA 0.3", 1.6)
 	Game.mark_seen("opening")
 	cam_release()
 	end()
@@ -269,7 +274,7 @@ func memory_vision(id: String) -> void:
 	for c in vision.get_children():
 		c.queue_free()
 	var n := Game.memory_count()
-	W.hud.toast("Memories of Eda: %d / 8" % n, 3.0)
+	W.hud.toast(tr("Memories of Eda: %d / 8") % n, 3.0)
 	end()
 	W.autosave()
 
@@ -426,7 +431,7 @@ func boss_defeat(boss) -> void:
 		var a: Dictionary = Story.ABILITIES[ab]
 		Audio.sfx("checkpoint")
 		await show_card(a.name, "remembered", 0.8)
-		await W.dialogue.say([["", a.text], ["", "A Verse of the Bell settles into the blade. (%d of 4)" % Game.state.verses]])
+		await W.dialogue.say([["", a.text], ["", tr("A Verse of the Bell settles into the blade. (%d of 4)") % Game.state.verses]])
 	cam_release()
 	end()
 	W.unlock_arena()

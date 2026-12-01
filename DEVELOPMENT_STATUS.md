@@ -1,4 +1,29 @@
-# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.2.2 (Descent Bugfix & QA Pass)
+# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.3 (Final Boss Checkpoint & Georgian Localization)
+
+## Alpha 0.3 — completed
+### Final boss checkpoint
+- New **Vigil at the entrance of the Heart of the Bell** (inside the arena, outside the Last Hymn's wake range).
+- **Kindling any Vigil now activates it permanently at once**: it becomes the respawn point and is **saved immediately** (no need to rest). Activation plays a burst, two light rings, a soft flash, haptics, the save indicator and the toast "Vigil kindled — you will return here".
+- Dying in the final fight → respawn **at the entrance Vigil**, full health, controls/UI restored (`Player.revive` also clears any cutscene lock), boss rebuilt at full health with the arena open; walking forward restarts the fight immediately. No travel through earlier rooms.
+- Pausing is blocked during the rest animation / room transitions (found while testing: pausing mid-rest let the rest finish later behind another room).
+
+### Georgian (ქართული)
+- Built on Godot's TranslationServer: English text is the key, `scripts/data/lang_ka.gd` (generated from `tools/i18n/ka.py`) holds **350 hand-written translations** covering menus, settings, HUD, objectives, tutorial hints, every NPC and boss line, memories, relics, abilities, upgrades, notifications, region and room names, prologue captions, cinematics, the final choice, all three endings and both credit rolls.
+- `tools/i18n/extract.py` scans the code and story data for every player-facing string and reports untranslated ones: **350 / 350 translated, 0 missing**.
+- **Language selector** in Settings (title screen and pause menu): English / ქართული. Switching is **instant, without restart** — menus rebuild, HUD/dialogue/objectives re-render, and it is **reversible**. Saved with the other settings.
+- **Font:** the original "Vigil" pixel font has no Georgian letters, so Georgian uses **GNU Unifont 15.1** (pixel font, full Mkhedruli; SIL OFL 1.1, licence in `assets/fonts/UNIFONT_LICENSE.txt`), subset to 14 KB, rendered at 16/32 px only so it stays crisp.
+- Layout adapted for Georgian: word-wrapped objective line, hints and toasts; taller/wider dialogue panel and choice buttons; wider pause column, settings labels, Skip buttons and overlays; two-line prologue captions; a **Georgian title logo** (pixel lettering "უკანასკნელი ჰიმნი"); toasts wait while a dialogue/menu is open instead of overlapping it.
+
+### Tests actually performed (Alpha 0.3)
+- **Final boss checkpoint (`-- checkpoint`): 38/38** — walk from the Spiral into the Heart through the real door; kindle the Vigil with the interact button; activation written to the save file; **die three times mid-fight** — each time: respawn in the Heart at the entrance Vigil, full health, controls & UI working, the Last Hymn reset to full health with the arena open, the player can move and the fight restarts; then wipe memory → load save → **Continue starts at the entrance Vigil**; live language switch to Georgian and back during gameplay.
+- **Georgian screenshot run (`-- shots_ka`)**: title, settings, prologue, awakening dialogue, HUD/hints, NPC dialogue, Vigil menu, toasts, pause (map, memories, abilities, settings), **live switch to English and back**, boss card, boss bar, memory vision, ending. The run includes an automatic detector that scans every visible Label/Button/RichTextLabel for Latin words: **0 untranslated strings** on the Georgian screens.
+- Full playtest **110/110 in English and 110/110 in Georgian**; doorways 57/57; room sweep 96/96; progression solver ALL REACHABLE.
+- **Not tested on a physical Galaxy S23.** Georgian has not been reviewed by a native-speaker proofreader yet — the translation was written with care for tone, but a native review is recommended.
+
+### Remaining / known
+- The original English title logo and the in-world pixel art contain no text, so nothing else needs localizing; the Latin-only tags "ALPHA", "FPS" and the language button "English" stay in Latin script by design.
+- Georgian Unifont text is larger (16 px) than the English pixel font (10 px); long screens (credits, ability descriptions) scroll.
+
 
 ## Alpha 0.2.2 — bugs found
 | # | Bug | Where | Root cause | Status |

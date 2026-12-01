@@ -4,11 +4,48 @@ class_name UiTheme
 
 static var _theme: Theme
 static var _font: Font
+static var _font_ka: FontFile
 
+## Current UI language ("en" / "ka").
+static func lang() -> String:
+	return String(Game.settings.get("lang", "en"))
+
+static func is_ka() -> bool:
+	return lang() == "ka"
+
+## The UI font for the current language: the hand-made "Vigil" pixel font for English,
+## GNU Unifont (a pixel font with the full Georgian alphabet) for ქართული.
 static func font() -> Font:
+	if is_ka():
+		if _font_ka == null:
+			_font_ka = load("res://assets/fonts/unifont_ka.otf")
+			_font_ka.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+			_font_ka.hinting = TextServer.HINTING_NONE
+			_font_ka.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+			_font_ka.generate_mipmaps = false
+		return _font_ka
 	if _font == null:
 		_font = load("res://assets/fonts/vigil.fnt")
 	return _font
+
+## Font size for the current language. Unifont is crisp only at 16 px (and 32 px for headings).
+static func fs(n: int) -> int:
+	if is_ka():
+		return 16 if n <= 12 else 32
+	return n
+
+## Line height helper for drawn text.
+static func lh(n: int) -> float:
+	return float(fs(n)) + (2.0 if is_ka() else 1.0)
+
+## Re-point the shared theme at the current language's font (called when the language changes).
+static func apply_lang() -> void:
+	if _theme == null:
+		return
+	_theme.default_font = font()
+	_theme.default_font_size = fs(10)
+	_theme.set_font("normal_font", "RichTextLabel", font())
+	_theme.set_font_size("normal_font_size", "RichTextLabel", fs(10))
 
 static func box(path: String, margin := 6) -> StyleBoxTexture:
 	var sb := StyleBoxTexture.new()
@@ -24,7 +61,7 @@ static func theme() -> Theme:
 		return _theme
 	var t := Theme.new()
 	t.default_font = font()
-	t.default_font_size = 10
+	t.default_font_size = fs(10)
 	var gold := Color(0.93, 0.82, 0.48)
 	var bone := Color(0.92, 0.89, 0.8)
 	t.set_color("font_color", "Label", bone)
@@ -58,7 +95,7 @@ static func theme() -> Theme:
 	t.set_constant("separation", "HBoxContainer", 4)
 	t.set_color("font_color", "RichTextLabel", bone)
 	t.set_font("normal_font", "RichTextLabel", font())
-	t.set_font_size("normal_font_size", "RichTextLabel", 10)
+	t.set_font_size("normal_font_size", "RichTextLabel", fs(10))
 	t.set_color("font_color", "CheckBox", bone)
 	t.set_color("font_hover_color", "CheckBox", gold)
 	t.set_color("font_pressed_color", "CheckBox", bone)
@@ -71,13 +108,13 @@ static func label(text: String, color := Color(0.92, 0.89, 0.8), size := 10) -> 
 	var l := Label.new()
 	l.text = text
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", fs(size))
 	return l
 
 static func button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(96, 22)
+	b.custom_minimum_size = Vector2(96, 22 if not is_ka() else 24)
 	b.pressed.connect(func(): Audio.sfx("ui_ok", 0.02, -4.0); cb.call())
 	b.focus_mode = Control.FOCUS_ALL
 	return b

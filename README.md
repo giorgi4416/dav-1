@@ -1,4 +1,4 @@
-# THE LAST HYMN — ALPHA 0.2.2
+# THE LAST HYMN — ALPHA 0.3
 
 *An original dark-gothic pixel-art action metroidvania for Android phones.*
 
@@ -9,7 +9,8 @@
 
 - **Engine:** Godot 4.3 (GDScript), GL Compatibility renderer, landscape, touch-first
 - **Target:** Samsung Galaxy S23 (and other Android phones/tablets), 60 FPS, fully offline, no ads, no accounts
-- **Length:** five regions, 22 connected rooms, 5 guardians, 8 memories, 3 endings
+- **Length:** five regions, 24 connected rooms, 5 guardians, 8 memories, 3 endings
+- **Languages:** English and Georgian (ქართული) — switch any time in Settings
 
 ---
 
