@@ -128,7 +128,7 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 		if not _visible_button(b):
 			continue
 		var d: float = pos.distance_to(b.pos)
-		if d < b.r * 1.35 and d < bd:
+		if d < b.r * 1.55 and d < bd:
 			bd = d
 			best = b
 	if best != null:

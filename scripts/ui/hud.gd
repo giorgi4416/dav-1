@@ -86,7 +86,7 @@ func boss_bar(name: String, frac: float, show: bool) -> void:
 	_boss_target_show = 1.0 if show else 0.0
 
 func _process(delta: float) -> void:
-	var dirty := false
+	var dirty := Game.world != null and Game.seen("opening")
 	for t in _toasts:
 		t.t -= delta
 	if _toasts.size() > 0:
@@ -123,6 +123,37 @@ func _process(delta: float) -> void:
 func _text(pos: Vector2, s: String, col := Color(0.92, 0.89, 0.8), size := 10, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	draw.draw_string(font, pos + Vector2(1, 1), s, align, width, size, Color(0, 0, 0, col.a * 0.8))
 	draw.draw_string(font, pos, s, align, width, size, col)
+
+func _draw_compass(vs: Vector2) -> void:
+	var w = Game.world
+	var pt = w.compass_point()
+	if pt == null:
+		return
+	var cam: Vector2 = w.camera.get_screen_center_position()
+	var sp: Vector2 = pt - cam + vs * 0.5
+	var bob := sin(Time.get_ticks_msec() / 260.0) * 2.0
+	var gold := Color(0.95, 0.82, 0.45, 0.9)
+	var inner := Rect2(Vector2(24, 50 + margins.y), vs - Vector2(48, 100 + margins.y))
+	var dir: Vector2
+	var at: Vector2
+	if inner.has_point(sp):
+		# goal on screen: chevron hovering above it, pointing down
+		dir = Vector2.DOWN
+		at = sp + Vector2(0, -18 + bob)
+		if (w.player.global_position - pt).length() < 40:
+			return
+	else:
+		var c := vs * 0.5
+		dir = (sp - c).normalized()
+		at = c + dir * 1000.0
+		at.x = clamp(at.x, inner.position.x, inner.end.x)
+		at.y = clamp(at.y, inner.position.y, inner.end.y)
+		at += dir * bob
+	var side := Vector2(-dir.y, dir.x)
+	var pts := PackedVector2Array([at + dir * 9, at - dir * 4 + side * 8, at - dir * 1, at - dir * 4 - side * 8])
+	draw.draw_colored_polygon(pts, Color(0.05, 0.03, 0.06, 0.65))
+	var pts2 := PackedVector2Array([at + dir * 8, at - dir * 3 + side * 6.5, at, at - dir * 3 - side * 6.5])
+	draw.draw_colored_polygon(pts2, gold)
 
 func _on_draw() -> void:
 	var vs := draw.size
@@ -164,12 +195,16 @@ func _on_draw() -> void:
 			var t: Texture2D = _tex.flask_full if i < p.flasks else _tex.flask_empty
 			draw.draw_texture(t, Vector2(ox + w + 14 + i * 13, oy + 1))
 	# objective — a small quiet line under the HUD, fades after a few seconds
-	if not hidden and _obj_t > 0 and _objective != "":
-		var ao: float = clamp(min(_obj_t, 7.0 - _obj_t) * 2.0, 0.0, 1.0)
+	if not hidden and _objective != "" and Game.seen("opening"):
+		# fresh objectives shine for a few seconds, then settle into a quiet always-on line
+		var ao: float = 0.55 + 0.45 * clamp(min(_obj_t, 7.0 - _obj_t) * 2.0, 0.0, 1.0)
 		var ow := font.get_string_size(_objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		draw.draw_rect(Rect2(ox - 2, oy + 28, ow + 14, 13), Color(0.03, 0.02, 0.04, 0.6 * ao))
 		draw.draw_rect(Rect2(ox - 2, oy + 28, 2, 13), Color(0.93, 0.82, 0.48, ao))
 		_text(Vector2(ox + 4, oy + 38), _objective, Color(0.95, 0.9, 0.78, ao))
+	# objective compass: a small bobbing chevron toward the goal (or the exit that leads to it)
+	if not hidden and Game.seen("opening") and not Game.world.dialogue.visible:
+		_draw_compass(vs)
 	# contextual hint
 	var dlg: bool = Game.world.dialogue.visible
 	if not hidden and not dlg and _hint_t > 0 and _hint != "":

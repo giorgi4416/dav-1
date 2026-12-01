@@ -6,8 +6,8 @@ config_version=5
 [application]
 
 config/name="The Last Hymn"
-config/version="0.2.0-alpha"
-config/description="THE LAST HYMN — ALPHA 0.2. A pilgrim searches for the sister no one else remembers."
+config/version="0.2.1-alpha"
+config/description="THE LAST HYMN — ALPHA 0.2.1. A pilgrim searches for the sister no one else remembers."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.png"

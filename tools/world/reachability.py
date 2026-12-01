@@ -51,8 +51,8 @@ def clear_path(a, b, ab):
 def neighbours(c, ab):
     x, y = c
     # tuned to player.gd: single jump ~66px (4 tiles), double ~111px (6), run-jump ~5 tiles, dash +3.6
-    H = 6 if 'rising_verse' in ab else 4
-    R = 5 + (3 if 'echo_step' in ab else 0) + (1 if 'rising_verse' in ab else 0)
+    H = 7 if 'rising_verse' in ab else 4
+    R = 6 + (3 if 'echo_step' in ab else 0) + (1 if 'rising_verse' in ab else 0)
     out = []
     in_water = cell.get(c) == '~'
     for dx in range(-R, R + 1):

@@ -6,19 +6,19 @@ class_name Player
 enum S { NORMAL, ATTACK, CHARGE, HEAVY, DODGE, DASH, PARRY, RIPOSTE, HURT, HEAL, CAST, DEAD, KNEEL }
 
 # --- movement tuning (pixels, seconds)
-const RUN := 112.0
-const WALK := 58.0
+const RUN := 124.0
+const WALK := 64.0
 const ACCEL := 1000.0
 const DECEL := 1400.0
-const AIR_ACCEL := 760.0
+const AIR_ACCEL := 1150.0
 const GRAV_UP := 900.0
 const GRAV_DOWN := 1350.0
 const MAX_FALL := 340.0
-const JUMP_V := -345.0
+const JUMP_V := -365.0
 const DOUBLE_V := -285.0
 const JUMP_CUT := 0.55
-const COYOTE := 0.1
-const BUFFER := 0.13
+const COYOTE := 0.15
+const BUFFER := 0.2
 const DODGE_T := 0.34
 const DODGE_V := 215.0
 const DASH_T := 0.2
@@ -172,6 +172,7 @@ func _physics_process(delta: float) -> void:
 		S.KNEEL: _st_locked_move(delta, 0.0)
 		S.DEAD: _st_locked_move(delta, 0.0)
 	move_and_slide()
+	_ledge_assist()
 	# landing feedback
 	var now_floor := is_on_floor()
 	if now_floor and not _was_floor and state != S.DEAD:
@@ -191,6 +192,22 @@ func _physics_process(delta: float) -> void:
 	_hurt_flash = max(0.0, _hurt_flash - delta)
 	sprite.modulate = Color(1, 0.5, 0.5) if _hurt_flash > 0 else Color.WHITE
 	_update_interact()
+
+## Forgiving ledges: if the pilgrim reaches a ledge just short of its lip while pushing toward it,
+## lift him over instead of letting him slide back down (mobile thumbs are imprecise).
+func _ledge_assist() -> void:
+	if is_on_floor() or not is_on_wall() or state != S.NORMAL or water > 0:
+		return
+	var ix := _input_x()
+	if abs(ix) < 0.2 or velocity.y < -140:
+		return
+	var dir := 1.0 if ix > 0 else -1.0
+	for up in [4.0, 8.0, 12.0]:
+		var t := global_transform.translated(Vector2(0, -up))
+		if not test_move(t, Vector2(dir * 3, 0)):
+			global_position += Vector2(dir * 3, -up)
+			velocity.y = min(velocity.y, 0.0)
+			return
 
 func _apply_gravity(delta: float, mult := 1.0) -> void:
 	var g := GRAV_UP if velocity.y < 0 else GRAV_DOWN
@@ -593,8 +610,13 @@ func hazard_hit() -> void:
 func _st_hurt(delta: float) -> void:
 	_apply_gravity(delta)
 	velocity.x = move_toward(velocity.x, 0, 500 * delta)
-	if _state_t > 0.32:
+	if _pressed("attack"):
+		_attack_queued = true
+	if _state_t > 0.28:
 		_set_state(S.NORMAL)
+		if _attack_queued:
+			_attack_queued = false
+			_start_attack(is_on_floor())
 
 func _die() -> void:
 	dead = true

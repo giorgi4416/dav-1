@@ -1,4 +1,17 @@
-# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.2
+# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.2.1 (Accessibility & Navigation Hotfix)
+
+## Alpha 0.2.1 hotfix
+**Bugs found and fixed**
+- **Doorway ping-pong (serious):** on a room change the previous room's colliders stayed in the physics space for one extra frame (queued for deletion), so the arriving player could overlap the old room's wall and be shoved straight back through the door — repeatedly. Old rooms are now detached immediately; arrivals are also lifted out of any stone (`World._unstick`). The Outskirts → Square seam now has matching floor heights.
+- **Main-road trap:** a 2-tile pillar on the Outskirts dropped the player straight into the spike pit with one tile to land on. Removed; clean run-up before the thorns.
+- **Nave bell ambush:** the floor-level wraith that circled the Great Bell (and could interrupt ringing it) was removed.
+
+**Easier platforming:** jump ≈ 4.6 tiles (was 4.1), run 124 px/s (was 112), stronger air control (+50 %), coyote time 0.15 s, jump buffer 0.2 s, **ledge assist** (catching a ledge lip lifts you over it), queued attacks after being hit, larger touch hit-areas. Ability gates were re-checked and re-tuned (Echo Step gap 7 tiles, Glass Basin ledge 6 tiles) so progression order is unchanged.
+
+**Navigation:** an **objective compass** (small gold chevron at the screen edge pointing to the goal, or to the exit that leads toward it — computed by a search over the room graph, so it also says when to go back); the **objective line is now always visible**; every doorway has a faint glow; memories show a prompt when you are near.
+
+**Tests performed:** headless playtest **110/110 for each of the three endings**, including a new **bot that walks the real main road with real physics and jump inputs** from the start → Square → first memory → Nave → stands at the Great Bell → presses the real *interact* button → bell rings → Belfry gate opens → compass turns to the Belfry exit. Progression solver: ALL REACHABLE, gates intact. Screenshots checked. Still **not tested on a physical S23**.
+
 
 ## Alpha 0.2 changelog
 

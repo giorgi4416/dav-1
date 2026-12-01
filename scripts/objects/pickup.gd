@@ -63,6 +63,8 @@ func _physics_process(delta: float) -> void:
 		var k: float = clamp(1.0 - dist / 140.0, 0.0, 1.0)
 		_beam.modulate.a = 0.3 + 0.35 * k + 0.08 * sin(_t * 4.0)
 		sprite.scale = Vector2.ONE * (1.0 + 0.35 * k)
+		if near:
+			Game.world.hud.hint("A memory of Eda — walk into the light to remember", 0.5)
 		_motes.amount = 8
 	if (p.global_position + Vector2(0, -12)).distance_to(global_position + Vector2(0, -10)) < 16:
 		_collect(p)

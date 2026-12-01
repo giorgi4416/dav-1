@@ -43,6 +43,8 @@ func hold(action: String, t: float, strength := 1.0) -> void:
 	Input.action_release(action)
 
 func tap(action: String) -> void:
+	Input.action_release(action)
+	await frames(1)
 	Input.action_press(action)
 	await frames(2)
 	Input.action_release(action)
@@ -59,6 +61,10 @@ func _process(delta: float) -> void:
 			e.action = "interact"
 			e.pressed = true
 			Input.parse_input_event(e)
+			var r := InputEventAction.new()
+			r.action = "interact"
+			r.pressed = false
+			Input.parse_input_event.call_deferred(r)
 
 func wait_until(cond: Callable, timeout: float) -> bool:
 	var n := int(timeout * 60)
@@ -87,6 +93,86 @@ func _run() -> void:
 	check(ok, "opening cinematic completes")
 	check(Game.seen("opening"), "opening marked as seen (skippable later)")
 	var p: Player = w.player
+	# ---------------- MAIN ROUTE BOT: walk + jump the real Region I road with real physics
+	Game.state.memories.erase("mem_lullaby")
+	var hp_start := p.hp
+	var t_route := 0
+	var last_x := p.global_position.x
+	var stuck := 0
+	var path_rooms := [w.room_id]
+	var jump_hold := 0
+	while t_route < 60 * 90 and not Game.has_item("mem_lullaby"):
+		Input.action_press("move_right")
+		var ahead := Vector2(p.global_position.x + 26, p.global_position.y + 6)
+		var gap: bool = w.floor_below(Vector2(ahead.x, p.global_position.y - 4)) > p.global_position.y + 24 or (w.room.rows[clamp(int(ahead.y / 16), 0, w.room.rows.size() - 1)][clamp(int(ahead.x / 16), 0, w.room.rows[0].length() - 1)] in ["^", "w"] or w.room.rows[clamp(int(ahead.y / 16) + 1, 0, w.room.rows.size() - 1)][clamp(int(ahead.x / 16), 0, w.room.rows[0].length() - 1)] in ["^", "w"])
+		if jump_hold > 0:
+			jump_hold += 1
+			if jump_hold > 16 or (not p.is_on_floor() and p.velocity.y > 0):
+				Input.action_release("jump"); jump_hold = -4
+		elif jump_hold < 0:
+			jump_hold += 1
+		elif p.is_on_floor() and (p.is_on_wall() or gap or stuck > 20):
+			Input.action_press("jump"); jump_hold = 1
+		if w.cutscene.running or w.dialogue.visible:
+			Input.action_release("move_right")
+		await get_tree().physics_frame
+		t_route += 1
+		if abs(p.global_position.x - last_x) < 0.3 and not w.cutscene.running: stuck += 1
+		else: stuck = 0
+		last_x = p.global_position.x
+		if path_rooms[-1] != w.room_id: path_rooms.append(w.room_id)
+		for e in w.entities.get_children():
+			if e is Enemy and not e.dead and abs(e.global_position.x - p.global_position.x) < 40:
+				e.hp = 0; e.die({})
+	Input.action_release("move_right"); Input.action_release("jump")
+	print("   bot state=", p.state, " floor=", p.is_on_floor(), " wall=", p.is_on_wall(), " vel=", p.velocity, " locked=", p.control_locked, " cs=", w.cutscene.running, " dlg=", w.dialogue.visible)
+	print("   bot route: ", path_rooms, " stopped at ", p.global_position, " frames=", t_route, " hp ", hp_start, "->", p.hp)
+	check(Game.has_item("mem_lullaby"), "bot walking right reaches and collects the first memory on the main road")
+	await wait_until(func(): return not w.cutscene.running, 30.0)
+	check(w.compass_point() != null, "compass points somewhere after the memory (%s)" % str(w.compass_point()))
+	# keep walking: Square -> Nave -> the great bell, then ring it with the real interact button
+	var t2 := 0
+	jump_hold = 0
+	while t2 < 60 * 60 and w.room_id != "parish_nave":
+		Input.action_press("move_right")
+		if p.is_on_floor() and p.is_on_wall() and jump_hold == 0:
+			Input.action_press("jump"); jump_hold = 1
+		elif jump_hold > 0:
+			jump_hold += 1
+			if jump_hold > 14: Input.action_release("jump"); jump_hold = -4
+		elif jump_hold < 0:
+			jump_hold += 1
+		var aheadx := p.global_position.x + 26
+		var rowi := int(clamp((p.global_position.y + 8) / 16, 0, w.room.rows.size() - 1))
+		if p.is_on_floor() and jump_hold == 0 and rowi + 1 < w.room.rows.size() and w.room.rows[rowi + 1][int(clamp(aheadx / 16, 0, w.room.rows[0].length() - 1))] == "^":
+			Input.action_press("jump"); jump_hold = 1
+		for e in w.entities.get_children():
+			if e is Enemy and not e.dead and abs(e.global_position.x - p.global_position.x) < 40:
+				e.hp = 0; e.die({})
+		await get_tree().physics_frame
+		t2 += 1
+	Input.action_release("move_right"); Input.action_release("jump")
+	check(w.room_id == "parish_nave", "bot walks on from the memory into the Nave (%s)" % w.room_id)
+	var bell_node: Node = null
+	for e in w.entities.get_children():
+		if e is GreatBell: bell_node = e
+	if bell_node:
+		var t3 := 0
+		while abs(p.global_position.x - bell_node.global_position.x) > 24 and t3 < 600:
+			Input.action_press("move_right" if bell_node.global_position.x > p.global_position.x else "move_left")
+			await get_tree().physics_frame
+			Input.action_release("move_right"); Input.action_release("move_left")
+			t3 += 1
+		for e in w.entities.get_children():
+			if e is Enemy and not e.dead: e.hp = 0; e.die({})
+		await wait_until(func(): return w.hud._interact == bell_node, 3.0)
+		check(w.hud._interact == bell_node, "standing by the bell shows its interact prompt")
+		await tap("interact")
+		await frames(5)
+		await wait_until(func(): return Game.is_opened("gate_parish_nave") and not w.cutscene.running, 40.0)
+		check(Game.is_opened("gate_parish_nave"), "ringing the bell with the interact button opens the Belfry gate")
+		var cp = w.compass_point()
+		check(cp != null and cp.y < 200, "after the bell the compass points up toward the Belfry exit (%s)" % str(cp))
 	# ---------------- movement
 	var x0 := p.global_position.x
 	await hold("move_right", 0.6)
@@ -211,6 +297,8 @@ func _run() -> void:
 	# ---------------- Region I: great bell before the memory explains itself
 	w = Game.world
 	Game.state.memories.erase("mem_lullaby")
+	Game.state.opened.erase("gate_parish_nave")
+	Game.state.flags.erase("bell_hint")
 	w.load_room("parish_nave", {})
 	await frames(3)
 	var gb: Node = null

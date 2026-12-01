@@ -159,9 +159,13 @@ func load_room(id: String, entry: Dictionary) -> void:
 	room = Rooms.ROOMS[id]
 	Game.state.room = id
 	Game.visit(id)
+	# detach before freeing: queued nodes would otherwise keep their colliders in the physics
+	# space for one more frame and shove the arriving pilgrim back through the door
 	for c in room_root.get_children():
+		room_root.remove_child(c)
 		c.queue_free()
 	for c in entities.get_children():
+		entities.remove_child(c)
 		c.queue_free()
 	for c in fx.get_children():
 		c.queue_free()
@@ -180,6 +184,18 @@ func load_room(id: String, entry: Dictionary) -> void:
 	for l in res.lights:
 		holder.add_child(l)
 		lights.append(l)
+	# a faint pale glow at every doorway so exits read clearly against dark walls
+	for ex in room.exits:
+		var mid := (float(ex.a0) + float(ex.a1) + 1.0) * 0.5 * T
+		var p := Vector2.ZERO
+		match ex.side:
+			"W": p = Vector2(10, (float(ex.a1) + 1.0) * T - 14)
+			"E": p = Vector2(room_size.x - 10, (float(ex.a1) + 1.0) * T - 14)
+			"N": p = Vector2(mid, 10)
+			_: p = Vector2(mid, room_size.y - 10)
+		var dl := RoomBuilder.make_light("light_pale", p, 1.3, 0.2)
+		holder.add_child(dl)
+		lights.append(dl)
 	_spawn_entities(res)
 	_apply_region()
 	# camera limits
@@ -340,6 +356,43 @@ func _physics_process(delta: float) -> void:
 	_update_fog()
 	weather.global_position = camera.get_screen_center_position() + Vector2(40, -130)
 
+## World-space point the compass should point at: the objective itself when it is in this room,
+## otherwise the middle of the exit that leads one room closer to it (BFS over the room graph).
+func compass_point() -> Variant:
+	var tgt: Array = Game.objective_target()
+	var goal_room: String = tgt[0]
+	if goal_room == room_id:
+		var spec: String = tgt[1]
+		for y in room.rows.size():
+			var row: String = room.rows[y]
+			for x in row.length():
+				var c := row[x]
+				if c == spec or room.legend.get(c, "") == spec:
+					return Vector2(x * T + 8, y * T + 4)
+		return null
+	# breadth-first search for the first exit on a shortest path
+	var prev := {room_id: null}
+	var first_exit := {}
+	var q := [room_id]
+	while q.size() > 0:
+		var cur: String = q.pop_front()
+		if cur == goal_room:
+			break
+		for ex in Rooms.ROOMS[cur].exits:
+			if not prev.has(ex.to):
+				prev[ex.to] = cur
+				first_exit[ex.to] = ex if cur == room_id else first_exit[cur]
+				q.append(ex.to)
+	if not first_exit.has(goal_room):
+		return null
+	var e: Dictionary = first_exit[goal_room]
+	var mid := (float(e.a0) + float(e.a1) + 1.0) * 0.5 * T
+	match e.side:
+		"W": return Vector2(4, mid)
+		"E": return Vector2(room_size.x - 4, mid)
+		"N": return Vector2(mid, 4)
+		_: return Vector2(mid, room_size.y - 4)
+
 func _update_hints() -> void:
 	if cutscene.running or dialogue.visible:
 		return
@@ -444,7 +497,7 @@ func _go_through(ex: Dictionary, p: Vector2) -> void:
 		return
 	transitioning = true
 	if OS.is_debug_build() and "autotest" in OS.get_cmdline_user_args():
-		print("   [go_through] %s %s -> %s f=%d" % [room_id, ex.side, ex.to, Engine.get_physics_frames()])
+		print("   [go_through] %s %s -> %s f=%d p=%s" % [room_id, ex.side, ex.to, Engine.get_physics_frames(), p])
 	player.set_physics_process(false)
 	await fade_out(0.14)
 	var from_pos := Vector2(room.pos[0], room.pos[1]) * T
@@ -470,9 +523,29 @@ func _go_through(ex: Dictionary, p: Vector2) -> void:
 			local.x = clamp(local.x, b0 + 6, b1 - 6)
 			player.velocity.y = min(player.velocity.y, -330.0)
 	load_room(ex.to, {"pos": local})
+	player.global_position = _unstick(player.global_position)
+	_cam_pos = _camera_target()
 	player.set_physics_process(true)
 	transitioning = false
 	await fade_in(0.16)
+
+## Never place the pilgrim inside stone after a door: lift him (up to 4 tiles) until body and head are free.
+func _unstick(p: Vector2) -> Vector2:
+	var rows: Array = room.rows
+	var solid := func(px: float, py: float) -> bool:
+		var tx := int(clamp(px / T, 0, rows[0].length() - 1))
+		var ty := int(clamp(py / T, 0, rows.size() - 1))
+		return "#BGV".contains(rows[ty][tx])
+	for i in 5:
+		var blocked := false
+		for dx in [-4.0, 4.0]:
+			for dy in [-2.0, -12.0, -24.0]:
+				if solid.call(p.x + dx, p.y + dy):
+					blocked = true
+		if not blocked:
+			return p
+		p.y = floor(p.y / T) * T - (0.0 if fmod(p.y, T) > 0.01 else T)
+	return p
 
 func hazard_respawn() -> void:
 	if player.dead or transitioning:

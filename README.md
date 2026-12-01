@@ -1,4 +1,4 @@
-# THE LAST HYMN — ALPHA 0.2
+# THE LAST HYMN — ALPHA 0.2.1
 
 *An original dark-gothic pixel-art action metroidvania for Android phones.*
 

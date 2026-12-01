@@ -4,7 +4,7 @@ extends Node
 const SAVE_PATH := "user://hymn_save.json"
 const SETTINGS_PATH := "user://hymn_settings.json"
 const VERSION := 1
-const VERSION_NAME := "ALPHA 0.2"
+const VERSION_NAME := "ALPHA 0.2.1"
 
 signal state_changed
 signal settings_changed
@@ -107,6 +107,18 @@ func objective() -> String:
 	if not is_opened("seal"):
 		return "Bring the four Verses to the Seal in the Crypt of Names."
 	return "Descend to the Heart of the Bell."
+
+## Where the current objective is: [room_id, legend spec or map char]. Used by the compass.
+func objective_target() -> Array:
+	if not has_item("mem_lullaby"): return ["parish_square", "memory:mem_lullaby"]
+	if not is_opened("gate_parish_nave"): return ["parish_nave", "k"]
+	if not boss_defeated("abbess"): return ["abbess_sanctum", "boss:abbess"]
+	if not boss_defeated("warden"): return ["warden_garden", "boss:warden"]
+	if not is_opened("gate_orchard_groves"): return ["orchard_groves", "b"]
+	if not boss_defeated("ondrel"): return ["glass_basin", "boss:ondrel"]
+	if not boss_defeated("cantor"): return ["cantor_apse", "boss:cantor"]
+	if not is_opened("seal"): return ["parish_crypt", "D"]
+	return ["bell_heart", "boss:hymn"]
 
 # ------------------------------------------------------------------ save/load
 func has_save() -> bool:
