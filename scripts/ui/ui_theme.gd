@@ -13,14 +13,15 @@ static func lang() -> String:
 static func is_ka() -> bool:
 	return lang() == "ka"
 
-## The UI font for the current language: the hand-made "Vigil" pixel font for English,
-## GNU Unifont (a pixel font with the full Georgian alphabet) for ქართული.
+## The UI font for the current language: the hand-made "Vigil" pixel font for English, and for ქართული
+## a DejaVu Sans subset rendered without antialiasing (crisp 1-bit pixels, natural Georgian letterforms)
+## at 11 px — the same visual height as Vigil's 10 px capitals.
 static func font() -> Font:
 	if is_ka():
 		if _font_ka == null:
-			_font_ka = load("res://assets/fonts/unifont_ka.otf")
+			_font_ka = load("res://assets/fonts/dejavu_ka.ttf")
 			_font_ka.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-			_font_ka.hinting = TextServer.HINTING_NONE
+			_font_ka.hinting = TextServer.HINTING_NORMAL
 			_font_ka.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 			_font_ka.generate_mipmaps = false
 		return _font_ka
@@ -28,15 +29,19 @@ static func font() -> Font:
 		_font = load("res://assets/fonts/vigil.fnt")
 	return _font
 
-## Font size for the current language. Unifont is crisp only at 16 px (and 32 px for headings).
+## Font size for the current language, chosen so Georgian and English look the same height.
 static func fs(n: int) -> int:
 	if is_ka():
-		return 16 if n <= 12 else 32
+		return 11 if n <= 12 else 20
 	return n
 
 ## Line height helper for drawn text.
 static func lh(n: int) -> float:
 	return float(fs(n)) + (2.0 if is_ka() else 1.0)
+
+## Baseline nudge so the TTF sits on the same line as the bitmap font.
+static func baseline(n: int) -> float:
+	return (1.0 if n <= 12 else 2.0) if is_ka() else 0.0
 
 ## Re-point the shared theme at the current language's font (called when the language changes).
 static func apply_lang() -> void:
@@ -114,7 +119,7 @@ static func label(text: String, color := Color(0.92, 0.89, 0.8), size := 10) -> 
 static func button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(96, 22 if not is_ka() else 24)
+	b.custom_minimum_size = Vector2(96, 22)
 	b.pressed.connect(func(): Audio.sfx("ui_ok", 0.02, -4.0); cb.call())
 	b.focus_mode = Control.FOCUS_ALL
 	return b

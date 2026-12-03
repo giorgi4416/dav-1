@@ -228,4 +228,4 @@ func _on_draw() -> void:
 			var t: String = tr(_interact_node.prompt() if _interact_node.has_method("prompt") else "Interact")
 			var fsz := UiTheme.fs(10)
 			var sw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-			ctl.draw_string(font, b.pos + Vector2(-sw * 0.5, br + 10 + (4 if UiTheme.is_ka() else 0)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(0.93, 0.82, 0.48, a + 0.2))
+			ctl.draw_string(font, b.pos + Vector2(-sw * 0.5, br + 10 + UiTheme.baseline(10)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(0.93, 0.82, 0.48, a + 0.2))

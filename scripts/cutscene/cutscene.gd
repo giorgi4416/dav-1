@@ -94,8 +94,8 @@ func begin(letterbox := true, hud := true, skippable := false) -> void:
 	_skipped = false
 	_skippable = skippable
 	skip_btn.visible = skippable
-	skip_btn.offset_left = -140 if UiTheme.is_ka() else -70
-	skip_btn.offset_bottom = 28 if UiTheme.is_ka() else 22
+	skip_btn.offset_left = -96 if UiTheme.is_ka() else -70
+	skip_btn.offset_bottom = 22
 	W.player.control_locked = true
 	W.player.auto_move = 0.0
 	W.touch.release_all()
@@ -220,12 +220,11 @@ func _opening() -> void:
 	Audio.sfx("memory")
 	await wait(1.6)
 	if not _skipped:
-		await W.dialogue.say([["ilyan", "Eda."], ["ilyan", "I still have your song. Only the song."],
-			["ilyan", "No one in Orvela remembers you. So I'll find you myself."]])
+		# 4.0: the film already showed what he does not remember; here he only decides to follow the song.
+		await W.dialogue.say([["ilyan", "That song... someone sang it to me."], ["ilyan", "I can't remember her face. I can't remember anything."],
+			["ilyan", "But the song is still here. I will follow it."]])
 	p.force_anim("idle")
 	await cam_to(p.global_position + Vector2(160, -60), 2.5)
-	if not _skipped:
-		await show_card("THE LAST HYMN", "ALPHA 0.3.1", 1.6)
 	Game.mark_seen("opening")
 	cam_release()
 	end()
@@ -425,6 +424,7 @@ func boss_defeat(boss) -> void:
 	var ab: String = data.ability
 	if not bid in Game.state.bosses:
 		Game.state.bosses.append(bid)
+		Game.unlock("bosses", bid)
 	Game.state.verses = int(Game.state.verses) + 1
 	if ab != "":
 		Game.grant_ability(ab)
@@ -476,6 +476,7 @@ func final_choice(boss) -> void:
 	Game.state.ending = ending
 	if not "hymn" in Game.state.bosses:
 		Game.state.bosses.append("hymn")
+		Game.unlock("bosses", "hymn")
 	Game.state.room = Game.state.get("vigil_room", "last_threshold")
 	Game.state.spawn = "vigil"
 	Game.set_flag("cleared")

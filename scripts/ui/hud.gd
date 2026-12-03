@@ -126,8 +126,7 @@ func _process(delta: float) -> void:
 func _text(pos: Vector2, s: String, col := Color(0.92, 0.89, 0.8), size := 10, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	var f := UiTheme.font()
 	var sz := UiTheme.fs(size)
-	if UiTheme.is_ka():
-		pos.y += 3.0 if size <= 12 else 6.0   # Unifont sits lower on its baseline than Vigil
+	pos.y += UiTheme.baseline(size)
 	draw.draw_string(f, pos + Vector2(1, 1), s, align, width, sz, Color(0, 0, 0, col.a * 0.8))
 	draw.draw_string(f, pos, s, align, width, sz, col)
 

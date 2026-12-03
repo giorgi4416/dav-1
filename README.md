@@ -1,4 +1,4 @@
-# THE LAST HYMN — ALPHA 0.3.1
+# THE LAST HYMN — VERSION 4.0 — THE GRAND CINEMATIC & VISUAL OVERHAUL
 
 *An original dark-gothic pixel-art action metroidvania for Android phones.*
 
@@ -33,8 +33,12 @@ Eight enemy types with different behaviours (shield-guard, swoop, leap, lob, amb
 teleport-and-sing, armoured slam). **Resonance** (built by hitting and parrying) powers Toll Strike.
 The **music box** heals; charges refill at **Vigils** (checkpoints that also save).
 
+**Title & films (4.0):** a cathedral title screen around the Mourning Bell; NEW GAME rings it by hand;
+the opening film *The Man Who Remembers a Song*; the revelation film *The Great Silence* late in the story;
+**CHAPTER REPLAY** (regions, guardians, films — in a sandbox that never touches your save) and a debug-only TEST SELECT.
+
 **Story:** NPCs whose dialogue changes as you progress (Maud, Tobiah, Osk, Wren, Aurel),
-six lore relics, eight memory visions of Eda, an opening cinematic, guardian intros and deaths,
+six lore relics, eight memory visions of Eda, two films, guardian intros and deaths,
 and three endings — *The Keeper's Silence*, *The Unsung Dawn*, and *Lullaby* (needs all 8 memories).
 
 ## Touch controls
@@ -71,8 +75,9 @@ scripts/
   actors/                player.gd, enemy.gd, boss.gd, hitbox.gd, projectile.gd, enemies/*, bosses/*
   objects/               npc, pickup, vigil, silent_bell, gate, veil, breakable, seal_door, hazard, water_zone
   ui/                    hud, touch_controls, dialogue_box, pause_menu, map_view, settings_panel, ui_theme
-  cutscene/cutscene.gd   cinematic director: opening, memory visions, boss intros/defeats, final choice
-  data/                  story.gd (all narrative text), rooms.gd + sprite_meta.gd (generated)
+  cutscene/cutscene.gd   in-world director: awakening, memory visions, boss intros/defeats, final choice
+  cinematic/             film.gd (shot system), opening.gd (The Man Who Remembers a Song), prologue.gd (The Great Silence)
+  data/                  story.gd (all narrative text), chapters.gd (Chapter Replay states), rooms.gd + sprite_meta.gd + lang_ka.gd (generated)
 assets/                  generated pixel art, tiles, backgrounds, font, music (ogg), sfx (wav)
 tools/                   asset & world pipeline (excluded from the game export)
   art/                   gen_player.py, gen_creatures.py, gen_world.py, gen_font.py
@@ -96,6 +101,7 @@ Regenerating assets (optional, needs Python 3 + Pillow + numpy + ffmpeg):
 
 ```bash
 python3 tools/art/gen_player.py && python3 tools/art/gen_creatures.py && python3 tools/art/gen_font.py && python3 tools/art/gen_world.py
+python3 tools/art/gen_cinematic.py && python3 tools/art/gen_v4.py   # films, title menu, shrine, VFX
 python3 tools/audio/gen_audio.py          # ~1 min
 python3 tools/world/build_rooms.py        # after editing tools/world/rooms.py
 python3 tools/world/reachability.py       # verify progression
@@ -104,7 +110,8 @@ python3 tools/world/reachability.py       # verify progression
 ## Testing
 
 ```bash
-godot --headless --fixed-fps 60 -- autotest                 # 87 end-to-end checks, exits non-zero on failure
+godot --headless --fixed-fps 60 -- autotest                 # 110 end-to-end checks, exits non-zero on failure
+godot --headless --fixed-fps 60 -- menutest                 # 4.0 title, bell sequence, films, Chapter Replay isolation
 godot --headless --fixed-fps 60 -- autotest ending=lullaby  # choose which ending the test takes
 xvfb-run -s "-screen 0 2340x1080x24" godot --rendering-driver opengl3 -- shots out=/tmp/shots/
 ```

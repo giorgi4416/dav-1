@@ -78,6 +78,8 @@ func _ready() -> void:
 		cutscene.play("opening")
 	else:
 		fade_in(0.8)
+	if Game.sandbox:
+		hud.toast("CHAPTER REPLAY — progress here is not saved.", 3.5)
 
 func _exit_tree() -> void:
 	if Game.world == self:
@@ -209,6 +211,8 @@ func load_room(id: String, entry: Dictionary) -> void:
 		pos = entry.pos
 	elif entry.get("spawn", "") == "vigil" and markers.has("vigil"):
 		pos = markers.vigil + Vector2(16, 0)
+	elif String(entry.get("spawn", "")).begins_with("edge_"):
+		pos = _edge_spawn(String(entry.spawn).substr(5))
 	elif markers.has("start"):
 		pos = markers.start
 	elif markers.has("vigil"):
@@ -226,6 +230,20 @@ func load_room(id: String, entry: Dictionary) -> void:
 	_last_obj_room = room_id
 	if pause_menu:
 		pause_menu.map_dirty = true
+	if id == "last_threshold" and not Game.seen("prologue") and not _revelation_pending:
+		_revelation_pending = true
+		_play_revelation.call_deferred()
+
+## First arrival at the Threshold of the Last Bell: the truth of the Great Silence (the old prologue film).
+## The World is rebuilt from the in-memory state afterwards; nothing is saved by the detour.
+var _revelation_pending := false
+func _play_revelation() -> void:
+	player.control_locked = true
+	transitioning = true
+	await fade_out(1.2)
+	Game.state.room = "last_threshold"
+	Game.state.spawn = "vigil"
+	Game.play_revelation_in_story()
 
 func _apply_region() -> void:
 	var r: String = room.region
@@ -639,6 +657,14 @@ func rest_at_vigil() -> void:
 	resting = false
 	hud.toast("Rested. Progress saved.", 2.0)
 
+
+## Just inside a door on the given side (used by CHAPTER REPLAY to start a region from its entrance).
+func _edge_spawn(side: String) -> Vector2:
+	for e in room.exits:
+		if e.side == side and (side == "W" or side == "E"):
+			var y: float = (float(e.a1) + 1.0) * T - 1.0
+			return _unstick(Vector2(24.0 if side == "W" else room_size.x - 24.0, y))
+	return _safe_spot()
 
 ## Nearest standable cell to the room's middle (fallback spawn).
 func _safe_spot() -> Vector2:

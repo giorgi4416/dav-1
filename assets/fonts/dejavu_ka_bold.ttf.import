@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dgatop1qq45p6"
-path="res://.godot/imported/unifont_ka.otf-9ad6db5994e8b3d024b57c7cf50dc9ec.fontdata"
+uid="uid://njk5rpovdly0"
+path="res://.godot/imported/dejavu_ka_bold.ttf-36589d01d3c37014b2b59c18ac7f1d29.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/unifont_ka.otf"
-dest_files=["res://.godot/imported/unifont_ka.otf-9ad6db5994e8b3d024b57c7cf50dc9ec.fontdata"]
+source_file="res://assets/fonts/dejavu_ka_bold.ttf"
+dest_files=["res://.godot/imported/dejavu_ka_bold.ttf-36589d01d3c37014b2b59c18ac7f1d29.fontdata"]
 
 [params]
 

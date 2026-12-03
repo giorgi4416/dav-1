@@ -369,8 +369,96 @@ def sfx():
     S('memory', M(musicbox(midi(74), 2.0, 0.5), musicbox(midi(78), 2.0, 0.3)), (3, 0.5))
     S('boss_die', M(bell(midi(38), 5, 1.0), choir(midi(50), 3, 0.5, 'o', 3, 0.2, 2)[:int(5 * SR)]), (4, 0.5))
 
+def v4():
+    """4.0: the opening film score 'The Man Who Remembers a Song', the cathedral menu, and new cues.
+    Section times are mirrored in scripts/cinematic/opening.gd (OPENING_TIMES)."""
+    t = t_arr
+    def wind(d, amp=0.08):
+        n = noise_band(d, 150, 900, 1.0)
+        mod = 0.6 + 0.4 * np.sin(2 * np.pi * 0.11 * t(d)) * np.sin(2 * np.pi * 0.037 * t(d) + 1)
+        return n * mod * amp
+    def breath(d=1.4, amp=0.12):
+        tt = t(d); e = np.sin(np.pi * np.minimum(1, tt / d)) ** 3
+        return noise_band(d, 300, 2200, 1.0) * e * amp
+    def clink(f=1900, amp=0.5):
+        return M(bell(f, 0.9, amp), bell(f * 1.47, 0.6, amp * 0.5), noise_band(0.9, 3000, 8000, 0.15) * np.exp(-t(0.9) * 25))
+    L = 80.0
+    tr = Track(L)
+    # S1 (0-12) silence -> wind, a metallic sound, a faint melody, breathing
+    tr.add(wind(L, 0.05), 0.0)
+    tr.add(clink(1500, 0.35), 3.0)
+    place_melody(tr, EDA_FIRST[:4], 5.0, 50, lambda f, d: lowpass(musicbox(f, 2.0, 0.10), 1400))
+    tr.add(breath(1.5, 0.10), 8.0); tr.add(breath(1.6, 0.12), 10.2)
+    tr.add(strings(midi(38), 12.0, 0.05, 6.0, 4.0, 4), 8.0)
+    # S2 (12-30) the stranger: low drone, a heartbeat, unease; head rises (14), hands (18), box (23)
+    for i, ch in enumerate([[38, 45, 50], [36, 43, 50], [34, 41, 50]]):
+        for n in ch: tr.add(strings(midi(n), 6.2, 0.06, 2.0, 2.0, 5), 12.0 + i * 6.0)
+    for k in range(6): tr.add(drum(0.4, 70, 40, 0.18, 0.0), 14.5 + k * 2.4)
+    tr.add(breath(1.4, 0.10), 16.4)
+    tr.add(clink(1200, 0.25), 23.0)
+    # S3 (30-50) the box plays; memory fragments — warm pad, a girl's voice humming the melody, it dissolves
+    frag = [(69, 1), (74, 1), (76, .5), (77, .5), (0, 1.2), (76, 1)]
+    place_melody(tr, frag, 30.0, 58, lambda f, d: musicbox(f * 0.996, 2.4, 0.42))
+    for i, ch in enumerate([CH_DM, CH_BB, CH_F, CH_C]):
+        for n in ch[1:]: tr.add(strings(midi(n), 4.4, 0.07, 1.4, 1.6, 7), 33.0 + i * 4.0)
+    place_melody(tr, EDA[:8], 34.0, 62, lambda f, d: choir(f, d * 60 / 62 + 0.25, 0.20, 'a', 1, 0.08, 0.5))
+    place_melody(tr, EDA[:8], 34.0, 62, lambda f, d: musicbox(f, 2.2, 0.16))
+    tr.add(noise_band(3.0, 2000, 7000, 0.05) * np.linspace(0, 1, int(3 * SR)), 46.0)     # the memory tearing
+    tr.add(clink(2600, 0.3), 48.6)
+    # S4 (50-80) he stands, takes the box and the blade, walks toward the far light; the title
+    tr.add(drum(0.5, 120, 60, 0.3, 0.4), 51.0)
+    tr.add(clink(900, 0.35), 54.5)
+    for i, ch in enumerate([CH_DM, CH_BB, CH_GM, CH_A]):
+        for n in ch: tr.add(strings(midi(n), 4.2, 0.09 + i * 0.015, 1.5, 1.6, 8), 56.0 + i * 3.0)
+    for n in [38, 45, 50, 57]:
+        tr.add(choir(midi(n), 10.0, 0.08, 'o', 3, 1.2, 3.0), 67.5)
+    tr.add(bell(midi(26), 12, 1.4), 67.5); tr.add(bell(midi(38), 10, 0.8), 67.5)
+    place_melody(tr, EDA_FIRST[:5], 71.0, 60, lambda f, d: musicbox(f, 2.4, 0.3))
+    save('music/opening', tr.render(loop=False, rev=(3.8, 0.45)))
+
+    # MENU — a ruined cathedral: low organ drone, wind, far choir, the melody in fragments
+    bpm = 52; b = 60 / bpm; L = 40 * b
+    tr = Track(L)
+    tr.add(wind(L, 0.035), 0)
+    for i, ch in enumerate([CH_DM, CH_BB, CH_DM, CH_GM, CH_F]):
+        for n in ch[:3]: tr.add(organ(midi(n), 7.6 * b, 0.12, 2.0, 2.0), i * 8 * b)
+        for n in ch[1:]: tr.add(choir(midi(n + 12), 7.0 * b, 0.05, 'o', 2, 2.5, 2.5), i * 8 * b + 0.5)
+    place_melody(tr, EDA_FIRST[:5], 4 * b, bpm, lambda f, d: musicbox(f, 2.4, 0.18))
+    place_melody(tr, EDA[8:13], 24 * b, bpm, lambda f, d: musicbox(f, 2.4, 0.15))
+    tr.add(bell(midi(26), 9, 0.35), 18 * b)
+    save('music/menu', tr.render(rev=(4.5, 0.5)))
+
+    def S(name, y, rev=None):
+        if rev: y = reverb(y, *rev)
+        y = y / (np.abs(y).max() + 1e-9) * 0.9
+        save('sfx/' + name, y, ogg=False)
+    # rope creak: two slow stretched-wood squeaks
+    d = 1.2; tt = t(d)
+    f = 180 + 90 * np.sin(2 * np.pi * 0.9 * tt)
+    creak = np.sin(2 * np.pi * np.cumsum(f) / SR) * (np.sin(2 * np.pi * 23 * tt) > 0.2) * np.sin(np.pi * tt / d) ** 2
+    S('rope_creak', M(lowpass(creak, 1800) * 0.6, noise_band(d, 400, 1600, 0.2) * np.sin(np.pi * tt / d)))
+    # the great bell pulled by hand — enormous toll with a choir sting and a long shimmer
+    S('bell_pull', M(bell(midi(26), 9.0, 1.6), bell(midi(38), 8.0, 1.0), bell(midi(45), 6.0, 0.5),
+                     drum(1.8, 55, 22, 1.0, 0.4),
+                     choir(midi(50), 5.0, 0.35, 'a', 4, 0.25, 3.0), choir(midi(57), 5.0, 0.3, 'a', 4, 0.25, 3.0),
+                     choir(midi(62), 5.0, 0.22, 'o', 3, 0.35, 3.0)), (5.0, 0.55))
+    # kindling a Vigil: a breath of air, a flame catching, the shrine bell and a rising chord
+    vig = np.zeros(int(3.4 * SR))
+    def put(sig, at):
+        k = int(at * SR); vig[k:k + len(sig)] += sig[:len(vig) - k]
+    put(noise_band(0.5, 300, 2500, 0.35) * np.linspace(0, 1, int(0.5 * SR)), 0.0)
+    put(noise_band(0.9, 200, 1400, 0.4) * np.exp(-t(0.9) * 4), 0.45)
+    for i, n in enumerate([62, 69, 74, 78, 81]):
+        put(bell(midi(n), 2.4, 0.55), 0.5 + i * 0.11)
+    put(choir(midi(62), 2.4, 0.25, 'o', 3, 0.3, 1.2), 0.6)
+    S('kindle', vig, (2.8, 0.45))
+    S('impact', M(drum(0.22, 260, 80, 0.9, 0.9), noise_band(0.22, 2500, 7000, 0.4) * np.exp(-t(0.22) * 26), bell(midi(91), 0.22, 0.2)))
+    S('whoosh', noise_band(1.4, 200, 3000, 1.0) * np.sin(np.pi * np.minimum(1, t(1.4) / 1.4)) ** 2 * 0.6)
+    S('menu_select', M(bell(midi(74), 1.2, 0.5), musicbox(midi(86), 0.8, 0.4)), (2.0, 0.35))
+
 if __name__ == '__main__':
     import sys
     if 'sfx' in sys.argv or len(sys.argv) == 1: sfx(); print('sfx done')
     if 'music' in sys.argv or len(sys.argv) == 1: music(); print('music done')
     if 'prologue' in sys.argv or len(sys.argv) == 1: prologue(); print('prologue done')
+    if 'v4' in sys.argv or len(sys.argv) == 1: v4(); print('v4 done')

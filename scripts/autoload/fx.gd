@@ -13,13 +13,23 @@ func _layer() -> Node:
 
 ## One-shot animated effect from the "fx" atlas.
 func spawn(anim: String, pos: Vector2, flip := false, rot := 0.0, scale := 1.0, additive := false) -> AnimatedSprite2D:
+	return spawn_from("fx", anim, pos, flip, rot, scale, additive)
+
+## 4.0 effects live in their own sheets ("vfx4" slashes, "impact" rings).
+func spawn_from(sheet: String, anim: String, pos: Vector2, flip := false, rot := 0.0, scale := 1.0, additive := false) -> AnimatedSprite2D:
 	var layer := _layer()
 	if layer == null:
 		return null
 	var s := AnimatedSprite2D.new()
-	s.sprite_frames = Sprites.frames("fx")
+	s.sprite_frames = Sprites.frames(sheet)
 	s.position = pos
 	s.flip_h = flip
+	if sheet != "fx":
+		s.centered = false
+		var m := Sprites.meta(sheet)
+		s.offset = Vector2(-float(m.origin[0]), -float(m.origin[1]))
+		if flip:
+			s.offset.x = -(float(m.fw) - float(m.origin[0]))
 	s.rotation = rot
 	s.scale = Vector2(scale, scale)
 	if additive:
@@ -30,6 +40,12 @@ func spawn(anim: String, pos: Vector2, flip := false, rot := 0.0, scale := 1.0, 
 	s.play(anim)
 	s.animation_finished.connect(s.queue_free)
 	return s
+
+## A bright impact ring + spark star where a blow lands (readable at phone size).
+func impact(pos: Vector2, scale := 1.0, gold := false) -> void:
+	var s := spawn_from("impact", "impact", pos, false, randf() * TAU, scale, true)
+	if s and gold:
+		s.modulate = Color(1.0, 0.85, 0.5)
 
 ## Freeze-frame on impact. Uses an unscaled timer so it is immune to its own time scale.
 var _hit_token := 0

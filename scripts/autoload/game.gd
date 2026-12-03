@@ -4,7 +4,8 @@ extends Node
 const SAVE_PATH := "user://hymn_save.json"
 const SETTINGS_PATH := "user://hymn_settings.json"
 const VERSION := 1
-const VERSION_NAME := "ALPHA 0.3.1"
+const VERSION_NAME := "4.0"
+const UNLOCKS_PATH := "user://hymn_unlocks.json"
 
 signal state_changed
 signal settings_changed
@@ -26,6 +27,12 @@ var world: Node = null            # active World node (gameplay)
 var pending_load := false
 var playtime := 0.0
 var in_gameplay := false
+## Chapter Replay / Test Select run in a sandbox: an in-memory state that is NEVER written to the save slot.
+var sandbox := false
+var sandbox_label := ""
+var _main_playtime := 0.0
+## What the player has reached at least once (any save) — drives which chapters Chapter Replay offers.
+var unlocks := {"regions": ["parish"], "bosses": [], "films": ["opening"]}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -33,6 +40,7 @@ func _ready() -> void:
 	_setup_translations()
 	load_settings()
 	reset_state()
+	_load_unlocks()
 
 func reset_state() -> void:
 	state = {
@@ -79,10 +87,56 @@ func seen(cs: String) -> bool:
 func mark_seen(cs: String) -> void:
 	if not seen(cs):
 		state.seen_cutscenes.append(cs)
+	if cs == "prologue":
+		unlock("films", "revelation")
 
 func visit(room: String) -> void:
 	if not room in state.visited:
 		state.visited.append(room)
+	var Rooms = load("res://scripts/data/rooms.gd")
+	if Rooms.ROOMS.has(room):
+		unlock("regions", Rooms.ROOMS[room].region)
+
+## Records a chapter / guardian / film as reached. Ignored inside the sandbox, so replays never unlock anything.
+func unlock(kind: String, id: String) -> void:
+	if sandbox or id == "":
+		return
+	if not id in unlocks[kind]:
+		unlocks[kind].append(id)
+		_save_unlocks()
+
+func is_unlocked(kind: String, id: String) -> bool:
+	return id in unlocks[kind]
+
+func _load_unlocks() -> void:
+	if FileAccess.file_exists(UNLOCKS_PATH):
+		var f := FileAccess.open(UNLOCKS_PATH, FileAccess.READ)
+		var data = JSON.parse_string(f.get_as_text()) if f else null
+		if typeof(data) == TYPE_DICTIONARY:
+			for k in unlocks.keys():
+				for v in data.get(k, []):
+					if not v in unlocks[k]:
+						unlocks[k].append(v)
+	# players arriving from an older version: everything their save already reached is unlocked
+	if has_save():
+		var f2 := FileAccess.open(SAVE_PATH, FileAccess.READ)
+		var sv = JSON.parse_string(f2.get_as_text()) if f2 else null
+		if typeof(sv) == TYPE_DICTIONARY:
+			var Rooms = load("res://scripts/data/rooms.gd")
+			for r in sv.get("visited", []):
+				if Rooms.ROOMS.has(r) and not Rooms.ROOMS[r].region in unlocks.regions:
+					unlocks.regions.append(Rooms.ROOMS[r].region)
+			for b in sv.get("bosses", []):
+				if not b in unlocks.bosses:
+					unlocks.bosses.append(b)
+			if "prologue" in sv.get("seen_cutscenes", []) and "last_threshold" in sv.get("visited", []) and not "revelation" in unlocks.films:
+				unlocks.films.append("revelation")
+	_save_unlocks()
+
+func _save_unlocks() -> void:
+	var f := FileAccess.open(UNLOCKS_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(unlocks))
 
 func memory_count() -> int:
 	return state.memories.size()
@@ -126,6 +180,8 @@ func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 func save_game() -> void:
+	if sandbox:
+		return            # Chapter Replay / Test Select: progress here is never written to the save slot
 	state.playtime = playtime
 	var f := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -156,6 +212,8 @@ func load_game() -> bool:
 	return true
 
 func delete_save() -> void:
+	if sandbox:
+		return
 	if has_save():
 		DirAccess.remove_absolute(SAVE_PATH)
 
@@ -210,24 +268,59 @@ func change_scene_to(path: String) -> void:
 	get_tree().change_scene_to_file(path)
 
 func new_game() -> void:
+	end_sandbox()
 	reset_state()
 	playtime = 0.0
-	# the story begins with the prologue film, which hands over to the World when it ends (or is skipped)
-	change_scene_to("res://scenes/prologue.tscn")
+	# the story begins with the opening film, which hands over to the World when it ends (or is skipped)
+	change_scene_to("res://scenes/opening.tscn")
 
-## Watch the prologue again from the title screen.
+## Films replayed from the menu return to the title and never touch progress.
+func play_film(id: String) -> void:
+	end_sandbox()
+	reset_state()
+	set_flag("_replay_film")
+	match id:
+		"revelation": change_scene_to("res://scenes/prologue.tscn")
+		_: change_scene_to("res://scenes/opening.tscn")
+
+## Kept for older callers/tests: watch the revelation film again from the title.
 func replay_prologue() -> void:
-	set_flag("_replay_prologue")
+	play_film("revelation")
+
+## The revelation film plays once in the story, at the Threshold of the Last Bell, then the World resumes
+## from the in-memory state (nothing is saved by the detour).
+func play_revelation_in_story() -> void:
+	set_flag("_revelation_return")
 	change_scene_to("res://scenes/prologue.tscn")
 
 func continue_game() -> void:
+	end_sandbox()
 	if load_game():
 		change_scene_to("res://scenes/world.tscn")
 	else:
 		new_game()
 
+## Start a chapter/guardian/room from a prepared state. Nothing done inside is saved.
+func start_sandbox(label: String, st: Dictionary) -> void:
+	if not sandbox:
+		_main_playtime = playtime
+	sandbox = true
+	sandbox_label = label
+	reset_state()
+	for k in st.keys():
+		state[k] = st[k].duplicate(true) if st[k] is Array or st[k] is Dictionary else st[k]
+	change_scene_to("res://scenes/world.tscn")
+
+func end_sandbox() -> void:
+	if sandbox:
+		sandbox = false
+		sandbox_label = ""
+		playtime = _main_playtime
+		reset_state()
+
 func to_title() -> void:
 	in_gameplay = false
+	end_sandbox()
 	change_scene_to("res://scenes/main.tscn")
 
 func haptic(ms: int) -> void:

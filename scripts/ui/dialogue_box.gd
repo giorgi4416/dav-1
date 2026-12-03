@@ -90,18 +90,20 @@ func _input(event: InputEvent) -> void:
 
 ## Panel geometry per language: Georgian (16 px Unifont, longer words) needs a taller, wider box.
 func _layout() -> void:
+	## Same box for both languages; Georgian gets a little more width for its longer words.
 	var ka := UiTheme.is_ka()
-	var half := 216.0 if ka else 190.0
+	var half := 200.0 if ka else 190.0
 	panel.offset_left = -half; panel.offset_right = half
-	panel.offset_top = -92.0 if ka else -66.0
-	text_label.custom_minimum_size = Vector2(half * 2 - 20, 54 if ka else 32)
+	panel.offset_top = -70.0 if ka else -66.0
+	text_label.custom_minimum_size = Vector2(half * 2 - 20, 34 if ka else 32)
 	name_label.add_theme_font_size_override("font_size", UiTheme.fs(10))
 	text_label.add_theme_font_size_override("normal_font_size", UiTheme.fs(10))
+	text_label.add_theme_constant_override("line_separation", 1 if ka else 2)
 	arrow.offset_left = half - 14; arrow.offset_right = half - 4
-	choice_box.offset_left = -130.0 if ka else -90.0
-	choice_box.offset_right = 130.0 if ka else 90.0
-	choice_box.offset_top = -200.0 if ka else -150.0
-	choice_box.offset_bottom = -98.0 if ka else -72.0
+	choice_box.offset_left = -110.0 if ka else -90.0
+	choice_box.offset_right = 110.0 if ka else 90.0
+	choice_box.offset_top = -156.0 if ka else -150.0
+	choice_box.offset_bottom = -76.0 if ka else -72.0
 
 func say(lines: Array) -> void:
 	visible = true
@@ -136,7 +138,7 @@ func choose(prompt: Array, options: Array) -> int:
 	for i in options.size():
 		var opt = options[i]
 		var b := UiTheme.button(tr(opt.text), func(): chosen.emit(i))
-		b.custom_minimum_size = Vector2(240 if UiTheme.is_ka() else 180, 26 if UiTheme.is_ka() else 22)
+		b.custom_minimum_size = Vector2(210 if UiTheme.is_ka() else 180, 22)
 		b.disabled = not opt.get("enabled", true)
 		choice_box.add_child(b)
 	await get_tree().process_frame

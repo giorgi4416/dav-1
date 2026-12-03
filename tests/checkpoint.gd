@@ -116,7 +116,7 @@ func _run() -> void:
 	await frames(5)
 	var geo := RegEx.new(); geo.compile("[ა-ჿ]")
 	check(geo.search(Game.objective()) != null, "objective switches to Georgian live: " + Game.objective())
-	check(geo.search(w.tr("Saved")) != null and UiTheme.font().resource_path.ends_with("unifont_ka.otf"), "Georgian font + strings active")
+	check(geo.search(w.tr("Saved")) != null and UiTheme.font().resource_path.ends_with("dejavu_ka.ttf"), "Georgian font + strings active")
 	Game.set_setting("lang", "en")
 	await frames(5)
 	check(geo.search(Game.objective()) == null, "switching back to English restores English: " + Game.objective())

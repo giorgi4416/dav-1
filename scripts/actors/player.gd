@@ -37,6 +37,7 @@ var control_locked := false
 var auto_move := 0.0         # cutscene-driven horizontal input
 
 var sprite: AnimatedSprite2D
+var _fall_speed := 0.0
 var _coyote := 0.0
 var _buffer := 0.0
 var _state_t := 0.0
@@ -182,11 +183,14 @@ func _physics_process(delta: float) -> void:
 		if velocity.y >= 0:
 			Audio.sfx("land", 0.1, -6.0)
 			Fx.spawn("dust", global_position + Vector2(0, -12))
+			if _fall_speed > 260.0:
+				_squash(1.18, 0.84)
 			if state == S.NORMAL:
 				_play("land", true)
 		if _plunging:
 			_end_plunge()
 	_was_floor = now_floor
+	_fall_speed = velocity.y if not now_floor else 0.0
 	# invulnerability blink
 	if _invuln > 0 and state != S.DODGE and not dead:
 		sprite.visible = int(_invuln * 20) % 2 == 0
@@ -311,6 +315,7 @@ func _jump(v: float) -> void:
 	_coyote = 0
 	Audio.sfx("jump", 0.08, -4.0)
 	_play("jump", true)
+	_squash(0.86, 1.14)
 	Fx.spawn("dust", global_position + Vector2(0, -12))
 
 func _standing_on_platform() -> bool:
@@ -367,9 +372,29 @@ func _do_attack(name: String) -> void:
 	tm.timeout.connect(func():
 		if is_instance_valid(self) and (state == S.ATTACK or state == S.HEAVY or state == S.RIPOSTE) and _attack_anim == name:
 			add_child(box)
+			_slash_fx(name, a)
 			box.hit_landed.connect(_on_hit_landed.bind(a))
 		else:
 			box.free())
+
+## The blade's arc: a crisp crescent following the swing (gold for heavy blows and ripostes).
+func _slash_fx(name: String, a: Dictionary) -> void:
+	var heavy: bool = a.get("heavy", false)
+	var anim := "slash_gold" if heavy else "slash"
+	var c: Vector2 = a.c
+	var pos := global_position + Vector2(facing * (c.x - 10.0), c.y)
+	var rot := 0.0
+	if name == "up_attack":
+		pos = global_position + Vector2(facing * 2.0, -22.0)
+		rot = -PI / 2.0 * facing
+	var s := Fx.spawn_from("vfx4", anim, pos, facing < 0, rot, 1.25 if heavy else 1.0, true)
+	if s:
+		s.modulate.a = 0.85
+
+func _squash(sx: float, sy: float) -> void:
+	sprite.scale = Vector2(sx, sy)
+	var tw := create_tween()
+	tw.tween_property(sprite, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _on_hit_landed(target, result, a: Dictionary) -> void:
 	if result == "blocked":
@@ -381,6 +406,10 @@ func _on_hit_landed(target, result, a: Dictionary) -> void:
 	if target.is_in_group("enemy"):
 		gain_resonance(0.22 if not a.get("heavy", false) else 0.5)
 	Fx.hitstop(0.075 if a.get("heavy", false) else 0.045)
+	if is_instance_valid(target) and target is Node2D:
+		var tp: Vector2 = (target as Node2D).global_position + Vector2(-facing * 4.0, -16.0)
+		Fx.impact(tp, 1.3 if a.get("heavy", false) else 0.9, a.get("heavy", false))
+		Audio.sfx("impact", 0.12, -8.0)
 	if a.has("shake"):
 		Fx.shake(a.shake, 0.18)
 	Game.haptic(18)

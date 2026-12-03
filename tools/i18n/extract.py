@@ -5,7 +5,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 # call sites whose string arguments are shown to the player
-UI_CALL = re.compile(r'(tr|UiTheme\.button|UiTheme\.label|toast|hint|region_card|show_caption|show_card|_slider|_toggle|_overlay|_confirm|say|boss_bar)\(')
+UI_CALL = re.compile(r'(tr|_menu_button|_section|_row|UiTheme\.button|UiTheme\.label|toast|hint|region_card|show_caption|show_card|_slider|_toggle|_overlay|_confirm|say|boss_bar)\(')
 SKIP_FILES = {'sprite_meta.gd', 'rooms.gd', 'lang_ka.gd'}
 
 def unescape(s):
@@ -51,6 +51,10 @@ def keys():
     mn = open(os.path.join(ROOT, 'scripts', 'main.gd'), encoding='utf-8').read()
     m = re.search('const CREDITS := ' + '"' * 3 + '(.*?)' + '"' * 3, mn, re.S)
     if m: out.add(m.group(1))
+    # Chapter Replay data: every "name"
+    ch = open(os.path.join(ROOT, 'scripts', 'data', 'chapters.gd'), encoding='utf-8').read()
+    for m in re.finditer(r'"name": "((?:[^"\\]|\\.)*)"', ch):
+        out.add(unescape(m.group(1)))
     # region titles, room names
     rs = open(os.path.join(ROOT, 'scripts', 'data', 'rooms.gd'), encoding='utf-8').read()
     rooms = json.loads(rs[rs.index('{'):])

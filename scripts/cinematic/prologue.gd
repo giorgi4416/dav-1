@@ -1,5 +1,7 @@
 extends Node
-## THE LAST HYMN — opening cinematic (~80 s). Every beat is synced to the prologue score's
+## THE LAST HYMN — "THE GREAT SILENCE", the revelation film (~80 s). Until 4.0 this was the opening;
+## it explains how Orvela (and Ilyan) lost their memories, so it now plays late in the story, at the
+## Threshold of the Last Bell, and can be replayed from CHAPTER REPLAY once seen. Every beat is synced to the prologue score's
 ## playback position, so pictures and music never drift apart on slow devices.
 ##   S1 0–15  Orvela before the Silence      S4 46–66 Ilyan and Eda
 ##   S2 15–28 the Great Silence              S5 66–78 the last memory
@@ -13,6 +15,7 @@ const T_S5 := 66.0
 const T_END := 78.5
 
 var replay := false
+var _return_to_world := false
 var music: AudioStreamPlayer
 var stage: Node2D
 var tint: CanvasModulate
@@ -30,8 +33,11 @@ var _elapsed := 0.0
 func _ready() -> void:
 	Game.in_gameplay = false
 	Game.world = null
-	replay = Game.flag("_replay_prologue")
+	replay = Game.flag("_replay_prologue") or Game.flag("_replay_film")
 	Game.state.flags.erase("_replay_prologue")
+	Game.state.flags.erase("_replay_film")
+	_return_to_world = Game.flag("_revelation_return")
+	Game.state.flags.erase("_revelation_return")
 	vs = get_viewport().get_visible_rect().size
 	tint = CanvasModulate.new()
 	add_child(tint)
@@ -70,9 +76,8 @@ func _ready() -> void:
 	ui.add_child(fade)
 	skip_btn = UiTheme.button("Skip  >>", _skip)
 	if UiTheme.is_ka():
-		bars[0].offset_bottom = 30
-		bars[1].offset_top = -44
-		caption.offset_top = -42
+		bars[1].offset_top = -28
+		caption.offset_top = -26
 		caption.offset_bottom = -2
 		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		caption.offset_left = 10; caption.offset_right = -10
@@ -81,8 +86,7 @@ func _ready() -> void:
 	skip_btn.offset_left = -80; skip_btn.offset_right = -8; skip_btn.offset_top = 2; skip_btn.offset_bottom = 24
 	skip_btn.modulate.a = 0.8
 	if UiTheme.is_ka():
-		skip_btn.offset_left = -140
-		skip_btn.offset_bottom = 28
+		skip_btn.offset_left = -104
 	ui.add_child(skip_btn)
 	Audio.stop_music(0.5)
 	music = AudioStreamPlayer.new()
@@ -102,9 +106,11 @@ func _process(delta: float) -> void:
 ## Score time. Uses the audio clock when it runs; falls back to frame time if the device's audio
 ## clock does not advance (e.g. audio unavailable), so the film can never stall.
 func now() -> float:
+	# the score's clock keeps pictures in sync; frame time (minus a small margin) is a floor, so a stalled
+	# or missing audio clock on some device can delay a beat by a fraction of a second but never freeze the film
 	var pos := music.get_playback_position() if music.playing else 0.0
 	if pos > 0.05:
-		return pos + AudioServer.get_time_since_last_mix()
+		return max(pos + AudioServer.get_time_since_last_mix(), _elapsed - 0.35)
 	return _elapsed
 
 ## Wait until the score reaches time t (or the player skips).
@@ -422,4 +428,5 @@ func _finish() -> void:
 	if replay:
 		Game.to_title()
 	else:
+		# shown once in the story (Threshold of the Last Bell): the World resumes from memory
 		Game.change_scene_to("res://scenes/world.tscn")

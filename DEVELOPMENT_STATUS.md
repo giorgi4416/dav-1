@@ -1,5 +1,133 @@
-# DEVELOPMENT STATUS — THE LAST HYMN — ALPHA 0.3.1 (Final Boss Checkpoint Fix)
+# DEVELOPMENT STATUS — THE LAST HYMN
+**VERSION: 4.0 — THE GRAND CINEMATIC & VISUAL OVERHAUL**
 
+## 4.0 — what changed
+### Title screen (new)
+- A ruined cathedral built from **parallax layers**: far vault and great stained-glass window, a mid layer of
+  cracked pillars, torn banners, broken arches and rubble, and a dark foreground frame. Around these are
+  candelabra with flickering light, slowly sweeping god-rays, drifting fog, falling dust and rising embers.
+  The camera drifts very slowly the whole time.
+- The **Mourning Bell** dominates the screen: 176×196 px with an engraved band of faceless mourners, an
+  invented-script inscription, a crack, a wooden yoke with iron straps, chains, and a rope hanging from a
+  lever. It hangs as a damped pendulum, so it is never perfectly still.
+- Menu items: **CONTINUE · NEW GAME · CHAPTER REPLAY · SETTINGS · CREDITS · EXIT** (plus TEST SELECT in debug
+  builds). Each has a selection bar, a warm glow that glides to the focused item, a select sound, a golden press
+  pulse and haptics. CONTINUE is greyed out without a save. Panels open with a short fade-and-scale.
+  Touch, keyboard and gamepad all work, and Android Back closes panels. A left-side shade keeps the text readable.
+- The title lettering is new pixel art in both languages (`assets/v4/title_small_*.png`).
+### NEW GAME: ringing the bell (new)
+The music withdraws and the camera closes on the bell. The pilgrim's arm, in a ragged indigo sleeve with a
+bandaged hand, rises from the lower foreground, closes on the rope and pulls. The bell swings with weight
+(physical pendulum): a huge toll with a choir sting, golden rings of sound, dust from the vault, a shudder in
+the stone, a warm flash and haptics. The camera then rises into the bell's light, which fades from gold to black
+into the opening film. **Skip** is available at any moment (button or Android Back). The bell sound and choir
+are new and synthesized (`sfx/bell_pull`, `sfx/rope_creak`).
+### Opening film — "THE MAN WHO REMEMBERS A SONG" (new, ~78 s, `scenes/opening.tscn`)
+1. **Silence:** black, wind, a metallic sound, a faint melody, breathing. A ruined hall resolves slowly out of
+   darkness under a shaft of moonlight from a collapsed vault, while the camera eases back.
+2. **The stranger:** close-ups of his face (ceramic half-mask with a painted tear; one human eye that opens,
+   looks down, looks up and blinks), then his bandaged hands and the broken music box. Captions: "...where am I?",
+   "These hands... these clothes. Whose are they?", "I don't remember anything."
+3. **The box plays:** a few notes, and the lid lifts with golden notes rising. A memory floods in as amber light:
+   a girl's silhouette singing (her face never shown), a reaching hand, the melody hummed by a voice, a heartbeat
+   cut back to his wide eye. Then the memory flickers and tears into motes.
+4. **He rises:** he stands, gathers the box and blade ("It is the only thing I have. I will follow it."). The
+   camera moves behind him and he walks down a receding nave whose arches slide past toward a far light. One
+   toll, then the title **THE LAST HYMN** and the subtitle **ONLY HER SONG REMAINED.**
+- Built on a reusable **shot system** (`scripts/cinematic/film.gd`): 2.5D parallax layers driven by a virtual
+  camera (pan, zoom, depth), cuts through black, flashes, shake, letterbox, captions and Skip. Every beat is
+  locked to the score's clock, with frame time as a floor so the film can never freeze if a device's audio
+  clock stalls. Original score `music/opening.ogg`.
+- **It does not reveal how Ilyan lost his memories.** His in-world first words no longer name Eda:
+  "That song... someone sang it to me." / "I can't remember her face. I can't remember anything." /
+  "But the song is still here. I will follow it."
+- The old prologue (Orvela, the Great Silence, the Bell, Ilyan & Eda, the last memory) explains the memory loss,
+  so it became the later revelation film **"The Great Silence"**. It plays once, on first arrival at the
+  **Threshold of the Last Bell**. The World then resumes there from memory, with nothing saved by the detour.
+### CHAPTER REPLAY (new)
+- **Chapters I–V** (Sunken Parish, Ashen Orchard, Glass Reservoir, Underchoir, Last Bell). Each restarts from its
+  beginning with the abilities, guardians, verses, gates and memories the story would have at that point
+  (`scripts/data/chapters.gd`).
+- **Guardians:** each of the five can be fought alone, starting at its arena Vigil.
+- **Films:** The Man Who Remembers a Song, and The Great Silence once seen.
+- **Unlocks** are stored separately (`user://hymn_unlocks.json`) and only grow from the real game. Players
+  coming from 0.3.x get everything their save already reached. Locked entries are shown greyed out with "locked".
+- **Isolation:** replays run in an in-memory **sandbox**. `Game.save_game()`/`delete_save()` do nothing there, so
+  autosave, Vigil rest, death and app backgrounding cannot write the slot. Returning to the title ends the sandbox,
+  and CONTINUE loads the real pilgrimage. A toast in-game says "CHAPTER REPLAY — progress here is not saved."
+### TEST SELECT (debug builds only)
+Any region, any guardian, **any room or checkpoint (Vigil)** with that region's progress, and both films. It uses
+the same sandbox and never touches the save. It is hidden in release builds (`OS.is_debug_build()`), so the
+shipped APK does not show it.
+### Georgian typography (fixed)
+- GNU Unifont is gone. Georgian now uses **DejaVu Sans** (natural Mkhedruli letterforms; free licence in
+  `assets/fonts/DEJAVU_LICENSE.txt`), subset to Latin + Georgian (58 KB). It renders **at 11 px without
+  antialiasing**, so it stays crisp and pixel-aligned and matches the cap height of the 10 px English font. The
+  hierarchy is the same, with 20 px for large headings.
+- All layout fixes made for the oversized Unifont were removed or reduced to near-English values: dialogue box,
+  choices, pause column, settings rows, Skip buttons, film captions (one line again), overlays. A baseline nudge
+  aligns drawn HUD text with the bitmap font.
+- The Georgian title is redrawn from DejaVu Bold pixel glyphs (`title_ka.png`, `title_small_ka.png`).
+- 36 new strings translated (menu, Chapter Replay, film captions, awakening lines, credits): **377 / 377
+  translated, 0 missing**. The Georgian screenshot run finds **0 untranslated strings** on 18 screens.
+### Checkpoints — the Vigil shrine (redesigned)
+A gothic reliquary: twin columns, a pointed canopy and a small bell in the niche.
+- **Dormant:** cold grey stone and a blue ember.
+- **Kindling:** a 10-frame activation (a column of light blooms) with a new sound (breath of air, a flame catching,
+  a rising bell chord and choir), sparks, rings, a flash and haptics.
+- **Lit:** a flickering candle and orbiting motes.
+- **The current respawn Vigil** also breathes a warm halo.
+Low ceilings get a 75 % shrine automatically. Function is unchanged: Rest/Leave, kindle-to-save, auto-kindle in
+arenas.
+### Combat and feel
+- A crisp **slash crescent** follows every sword swing (gold for heavy blows and ripostes; rotated for upward
+  strikes), and an **impact ring + spark star** with a new impact sound marks every landed blow.
+- Guardian **phase changes** release a ring of force, debris, a hit-stop and a flash. **Guardian deaths** send out
+  three expanding rings.
+- Squash and stretch: on take-off and on hard landings.
+### Audio (new, all synthesized in `tools/audio/gen_audio.py v4()`)
+Opening score, cathedral menu theme, rope creak, the bell pull with choir, Vigil kindle, impact, whoosh, menu select.
+
+## 4.0 — tests actually performed
+All suites drive the real game with input events / real physics (headless Godot 4.3 on Linux):
+- **New `-- menutest`: 48/48.** It covers:
+  - menu items and order; TEST SELECT shown only in debug; CONTINUE disabled without a save;
+  - cathedral layers, camera drift, every panel opening and closing;
+  - locked chapters for a fresh player;
+  - the bell sequence (arm appears, camera approaches, rope pulled, bell swings and stone shudders), handing over
+    to the film, and its **Skip**;
+  - film clock and **Skip** into the world; the awakening; no revelation at the start;
+  - **Chapter Replay isolation**: start Chapter II, check the state, add an ability, autosave, save, die. The save
+    file stays **byte-identical**, leaving ends the sandbox, and CONTINUE restores the real progress at the real
+    Vigil;
+  - guardian replay (Sister Vessane) and film replay return to the title with the save untouched;
+  - the revelation film at the Last Threshold, the World resuming there, and its unlock;
+  - the Vigil shrine dormant, kindle and lit states plus the halo;
+  - the live switch of the title menu to Georgian.
+- **Full playtest (`-- autotest`): 110/110 English, 110/110 Georgian** (updated for the opening film). It also
+  checks that the Great Silence is not shown at the start.
+- Doorways 57/57 · room sweep 104/104 · final-checkpoint suite 38/38 · guardian respawn 80/80 · progression
+  solver ALL REACHABLE · translations 377/377.
+- **Screenshot runs at the S23 resolution (2340×1080 → 468×216 ×5)**, reviewed by eye: title, Chapter Replay,
+  Test Select, Settings, Credits, the bell sequence frame by frame, 21 frames of the opening film, the awakening,
+  in **English and Georgian**, and 18 Georgian gameplay screens.
+- **Not tested on a physical Galaxy S23** (no device available here). Touch input is exercised through emulated
+  touch/mouse events and the existing multi-touch tests, not real fingers. Frame-rate on the phone is not measured.
+
+## 4.0 — remaining / known issues
+- The new art is procedural pixel art made by my pipeline, not hand-painted. The close-ups (face, hands) and the
+  memory silhouette are deliberately stylized and simple; a human pixel artist could take them much further.
+- Player, enemy and guardian **sprite sheets were not redrawn** in this version. 4.0 adds feedback on top of
+  them: slash arcs, impacts, squash and stretch, phase and death effects. A full per-frame redraw of every
+  character animation is still open work.
+- Environment art for the five regions is unchanged apart from the new shrine; consistency was checked in the
+  screenshots but no region was repainted.
+- The arm in the bell sequence is aligned to the rope by a computed screen position. On unusual aspect ratios
+  (much taller or narrower than 19.5:9) the hand may sit a few pixels off the rope.
+- The Georgian translation has still not been proofread by a native speaker.
+
+
+---
 ## Alpha 0.3.1 hotfix — guardian respawn checkpoints
 **Reproduced first:** with a Vigil lit earlier, dying to **the Thousand-Voiced Cantor** respawned the pilgrim in
 *The Singing Descent* — three rooms away. Cause: the Apse of the Cantor (and the other guardian arenas except the

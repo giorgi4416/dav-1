@@ -39,7 +39,7 @@ func _build() -> void:
 	h.add_theme_constant_override("separation", 6)
 	m.add_child(h)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(124 if UiTheme.is_ka() else 98, 0)
+	left.custom_minimum_size = Vector2(108 if UiTheme.is_ka() else 98, 0)
 	h.add_child(left)
 	var title := UiTheme.label("PAUSED", Color(0.93, 0.82, 0.48))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

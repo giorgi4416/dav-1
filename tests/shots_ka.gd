@@ -59,11 +59,11 @@ func _run() -> void:
 	Game.new_game()
 	await f(10)
 	var pro = get_tree().current_scene
-	while pro.now() < 5.5: await f(2)
-	await shot("k03_prologue")
-	while pro.now() < 49.5: await f(2)
-	await shot("k04_prologue_home")
-	pro._skip()
+	while pro.now() < 19.5: await f(2)
+	await shot("k03_opening_caption")
+	while pro.now() < 74.0: await f(2)
+	await shot("k04_opening_title")
+	pro.skip()
 	while Game.world == null: await f(5)
 	var w = Game.world
 	while w.cutscene.running:

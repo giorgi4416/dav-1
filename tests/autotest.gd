@@ -80,13 +80,16 @@ func _run() -> void:
 	Game.new_game()
 	await frames(10)
 	var pro = get_tree().current_scene
-	check(pro != null and pro.name == "Prologue", "New Game opens the prologue cinematic")
+	check(pro != null and pro.name == "Opening", "New Game opens the opening film (The Man Who Remembers a Song)")
 	await secs(4.0)
-	check(pro.now() > 0.5 or not pro.music.playing, "prologue score is playing (t=%.1f)" % pro.now())
-	pro._skip()
+	check(pro.now() > 0.5 or not pro.music.playing, "opening score is playing (t=%.1f)" % pro.now())
+	pro.skip()
 	var got_world := await wait_until(func(): return Game.world != null and is_instance_valid(Game.world), 10.0)
-	check(got_world, "skipping the prologue hands over to the game world")
-	check(Game.seen("prologue"), "prologue completion saved even when skipped")
+	check(got_world, "skipping the opening film hands over to the game world")
+	check(not Game.seen("prologue"), "the revelation film (Great Silence) is NOT shown at the start")
+	# the revelation plays at the Last Threshold; this bot teleports through rooms, so it is covered by
+	# the menutest suite instead
+	Game.mark_seen("prologue")
 	await frames(5)
 	var w = Game.world
 	check(w != null and w.room_id == "parish_outskirts", "new game starts in the Outskirts")

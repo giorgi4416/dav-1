@@ -83,6 +83,12 @@ func take_hit(info: Dictionary) -> String:
 
 func on_phase(_p: int) -> void:
 	Audio.sfx("roar")
+	# a phase change is announced by the arena itself: a ring of force, dust from above, a beat of slow time
+	var c := global_position + Vector2(0, -hurt_size.y * 0.5)
+	Fx.impact(c, 3.5, true)
+	Fx.impact(c, 2.2, false)
+	Fx.burst(c, Color(1, 0.85, 0.6), 24, 120, 0.9, 80)
+	Fx.hitstop(0.12)
 	Fx.shake(4, 0.5)
 	Fx.flash(Color(1, 0.9, 0.7, 0.4), 0.4)
 	telegraph(Color(1, 0.95, 0.8), false)
@@ -105,6 +111,9 @@ func die(_info: Dictionary) -> void:
 	dead = true
 	fighting = false
 	contact_enabled = false
+	var c := global_position + Vector2(0, -hurt_size.y * 0.5)
+	for i in 3:
+		get_tree().create_timer(0.25 * i).timeout.connect(Fx.impact.bind(c, 2.0 + i * 1.5, i % 2 == 0))
 	_update_bar()
 	Game.world.hud.boss_bar("", 0, false)
 	play("hurt", true)
