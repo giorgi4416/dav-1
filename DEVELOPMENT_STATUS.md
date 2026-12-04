@@ -1,5 +1,107 @@
 # DEVELOPMENT STATUS — THE LAST HYMN
-**VERSION: 4.0 — THE GRAND CINEMATIC & VISUAL OVERHAUL**
+**VERSION: 4.1 — THE FINAL CINEMATIC & MEMORY OVERHAUL**
+
+## 4.1 — what changed
+### Errors fixed (found by running every suite and reading every log line)
+- **Shot system crash:** `film.gd` assigned a freed layer node to a typed variable before checking it ("Trying to
+  assign invalid previously freed instance", every frame) whenever a shot removed one of its own pictures. Fixed;
+  dead layers are pruned. The same pattern in the new memory stage is guarded the same way.
+- **Skipped films kept running:** after Skip, a film's script resumed when the scene left the tree, and in *The Great
+  Silence* the rest of the film raced through its shots during the skip fade. Every film now returns right after each
+  wait once skipped (`if _skipped: return`), so nothing runs or waits on a scene that is being replaced.
+- **Stuck memory overlay:** enemies kept attacking while a memory vision held the controls. A death or room reload
+  then cancelled the cutscene underneath a vision that never closed. Now the pilgrim **cannot be hurt while a
+  cinematic holds the controls** (hits and hazards), the dialogue box can be aborted, and a cancelled vision is
+  cleared completely. Found by the real-time screenshot run; covered by cinetest.
+- **Focus errors on the title** ("grab_focus: !is_inside_tree", "can't grab focus") during the bell sequence: a
+  guarded `_safe_focus` is used everywhere. The menu itself is unchanged.
+- **Audio still in use at exit:** EXIT (and every test) now goes through `Game.quit_game()`, which saves settings,
+  stops and releases every audio player (including a film's own score) and gives the mixer a moment before quitting.
+- The old ending scene script (`scripts/ending.gd`) was removed; `scenes/ending.tscn` now runs the new film.
+
+### Memories of Eda — rebuilt (`scripts/cutscene/memory_stage.gd`, art `tools/art/gen_v41.py`)
+Each of the eight memories is now a small staged film instead of a flat colour stage with two tiny sprites:
+- **its own painted setting in three parallax layers** (far / mid / near, 560×240), moved by a slow virtual camera
+  with a hand-held breath: the attic in the rain (Lullaby), the Belfry roof at dawn over the city (Belfry Roof),
+  a burial in grey rain with hooded mourners and the open grave (Names), the hollow of unnamed graves with pale
+  flowers (Flowers for the Unnamed), the kitchen in late sun with a black ribbon (The Jar), the ferry at dusk with
+  lanterns on the water (The Fare), the Underchoir in its bright years with candles and a high window (The
+  Audition), and the foundry tower with the new Bell at the first dawn (The First Dawn);
+- **animated children**: a new standing rig for Eda and Ilyan (stand, walk, sing with rising notes, speak, plant,
+  holding the glinting jar, crying, looking up, reaching) plus the existing sitting rig; figures inside memories
+  (the ferryman rowing, the tall man in red, Father with his hammer, swaying mourners);
+- **choreography that follows the words**: the dialogue box now emits `line_started`, and every line triggers its
+  own beat (camera push, pose, light, particles): the rain quiets in the Lullaby, each name Eda says rises as a small
+  light, the ferryman stops rowing to listen, the candles dip when the man in red does not answer, Eda walks to the
+  Bell and turns to light at the first dawn;
+- breathing candle and window light, rain / dust / petals / glints / sparks, the memory theme instead of ducked
+  region music, a fade in from warm white, and a dissolve into motes at the end. The room's music returns after.
+- Dialogue text, order and meaning are unchanged; nothing is revealed earlier than before.
+- **New: Pause > Memories > "Relive this memory"** plays any found memory again (not during fights or cinematics).
+
+### The final cinematic — one film, three endings (`scripts/cinematic/ending_film.gd`)
+Replaces the old static tableau (stopped sprites over a scrolling background). About 90 s per ending, on the shot
+system, with **a new score for each ending** (`music/ending_keeper|unsung|lullaby.ogg`, timed to the shots):
+- **I. The Heart (all endings):** inside the Bell: turning rings of song, bronze ribs, floating shards; Eda singing
+  alone; close-ups of Eda (new 160×120 face: eyes closed singing, opening, tears, a small smile, singing the high
+  part, dissolving) and of the masked pilgrim; two hands reaching across the dark until the fingertips touch.
+- **II/III The Keeper's Silence:** he walks to her; close-up as the mask comes away (new unmasked face: eyes closed,
+  a tear, calm); seen from behind he walks into the growing light while her spectral form thins into one warm light
+  that falls toward the city; white; her face in tears, then a small smile. Dawn on the Parish steps (new painted
+  dawn city): a girl wakes, Maud's candle passes to her, she hums; the far Belfry rings with a different voice.
+- **The Unsung Dawn:** Eda's tears; the charge and strike; the Bell's inside **splits in two and shatters into
+  bronze shards**; her singing face dissolves like light; one candle in the dark goes out. Dawn: the city weeping
+  on the steps (townsfolk weep/kneel), Maud and Tobiah with sixty-two names rising as lights, the candle going out
+  at sunrise; forty days later the same street standing and singing; and the pilgrim alone with the music box.
+- **Lullaby:** the music box opens (the hummed melody is deliberately a little flat); she opens her eyes, smiles,
+  sings the high part; the Bell's rings **turn** and gold lights rise out of it; the hands meet and hold. Dawn on the
+  Belfry roof (the setting of her rooftop memory): brother and sister, she human again, singing at sunrise.
+- Captions are exactly `Story.ENDINGS` lines, in order (already translated). Title card (logo + ending name), then
+  **the credits roll over the living final scene**. Skip goes to the credits (not past them); a tap there returns
+  to the title. Choices, conditions (Lullaby needs all eight memories) and lore are unchanged.
+
+### In-world cinematics
+Guardian intros and defeats, ringing the great bell and the final choice now close a vignette around the subject;
+a guardian's last blow lands in a short slow-motion beat with a flash and rising motes; the final choice starts
+with a slower approach and memory-motes around the camera (now placed relative to the camera, so they appear in
+any room). The world camera is not zoomed (the backgrounds are screen-space parallax and would mismatch).
+
+## 4.1 — tests actually performed (headless Godot 4.3 on Linux, real physics, input events)
+- **New `-- cinetest`: 115/115 English, 115/115 Georgian.**
+  - every memory individually, through the same call the pickup uses: stage built with three paintings and animated
+    actors, the camera moves with the lines, every line staged, plays to the end, control returns, stage freed;
+  - no damage while a memory plays; cancelling a memory mid-way cleans up; Relive from the pause journal;
+  - **all three endings from the real final choice** in the Heart of the Bell (all three options offered with eight
+    memories): the right film and score, every epilogue line shown in order, every planned shot played, credits roll
+    and name the ending, return to the title, sandbox closed; Skip goes to the credits and nothing overwrites them;
+  - the main save file is unchanged by the whole suite.
+- Full playtest `-- autotest`: **110/110** English, **110/110** Georgian, and 110/110 each with `ending=keeper` and
+  `ending=lullaby` (the default run takes the Unsung ending).
+- **menutest 48/48** (the title menu, bell sequence, films, Chapter Replay isolation: the menu is intact) · doors
+  57/57 · sweep 104/104 · checkpoint 38/38 · bossrespawn 80/80 · progression solver ALL REACHABLE · translations
+  378/378 (one new string, "Relive this memory").
+- **Screenshots at the S23 resolution (2340×1080 → 468×216 ×5), reviewed by eye:** each memory at three moments
+  (English, and Georgian after the fix), all three ending films at 14 moments each plus credits (English), the Keeper's
+  ending in Georgian (captions fit in two lines). Fixes made from what the screenshots showed: a too-strong vignette and
+  an over-bright white in the memories, a rotation that showed the edge of the Bell's ring layer, two camera moves
+  that pushed characters under the letterbox, and the stuck vision described above.
+- **Not tested on a physical Galaxy S23** (no device here). Sound was checked by level analysis of the rendered
+  scores, not by listening on a phone. Frame rate on the device is not measured.
+
+## 4.1 — remaining / known issues
+- The close-ups (Eda's and Ilyan's faces, the hands) are **expression frames, not frame-by-frame animation**: they
+  change expression on the beat and breathe slightly, while the camera, light and particles move. The wide shots and
+  memories use animated sprites. The art is procedural pixel art from my pipeline, not hand-painted.
+- The pilgrim's in-game sprite still wears the mask in the Lullaby epilogue and in the Heart wide shots; only the
+  Keeper's close-up shows him unmasked (as that ending says he sets the mask down).
+- Exit-time warnings remain in some *test* runs: a few Tween / coroutine objects in `menutest`, and pending guardian
+  coroutines plus their scripts in `autotest`. Both suites force scene and room changes in the middle of
+  transitions or guardian death sequences, which normal play cannot do (exits and damage are blocked while a
+  cinematic runs). The player-facing paths (EXIT, credits, film skip, every memory, every ending) quit or change scene
+  without these warnings in cinetest.
+- The Georgian translation is still not proofread by a native speaker.
+
+---
 
 ## 4.0 — what changed
 ### Title screen (new)

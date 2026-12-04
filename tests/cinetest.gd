@@ -100,7 +100,9 @@ func _memories() -> void:
 	var w = await _enter_world("lastbell", "parish_square")
 	check(w != null, "world ready for memories (%s)" % (w.room_id if w else "-"))
 	for id in Story.MEMORY_ORDER:
+		await until(func(): return Game.world and not Game.world.player.dead and not Game.world.transitioning, 10.0)
 		w = Game.world
+		w.player.hp = 99          # live enemies share the room; the test player idles between memories
 		var m: Dictionary = Story.MEMORIES[id]
 		var tmax := 200.0 if out != "" else 40.0
 		var lines: int = m.lines.size()

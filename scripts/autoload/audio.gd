@@ -33,6 +33,11 @@ func release_all() -> void:
 			p.stop()
 			p.stream = null
 	_cache.clear()
+	# scenes own players too (a film's score, ambience): silence every one of them
+	for kind in ["AudioStreamPlayer", "AudioStreamPlayer2D"]:
+		for n in get_tree().root.find_children("*", kind, true, false):
+			n.stop()
+			n.stream = null
 
 func _exit_tree() -> void:
 	if _duck_tween:
