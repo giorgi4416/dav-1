@@ -145,8 +145,27 @@ func _memories() -> void:
 		check(cs.vision.get_child_count() == 0 or not is_instance_valid(cs.stage), "%s: the stage is freed" % id)
 		await secs(0.4)
 
-	# ---------------------------------------------- relive a found memory from Pause > Memories
+	# ---------------------------------------------- safety: no damage during a vision; a cancel cleans up
 	w = Game.world
+	w.player.hp = 99          # the room's enemies are live; the test player idles between checks
+	var hp0: int = w.player.hp
+	var fin := [false]
+	var run2 := func():
+		await w.cutscene.memory_vision("mem_garden", true)
+		fin[0] = true
+	run2.call()
+	await secs(2.5)
+	var r = w.player.take_hit({"damage": 2, "knockback": Vector2(100, -50), "parryable": false, "position": w.player.global_position + Vector2(10, 0)})
+	w.player.take_hazard_damage()
+	check(w.player.hp == hp0 and not w.player.dead, "the pilgrim cannot be hurt while a memory plays (hp %d -> %d, %s)" % [hp0, w.player.hp, r])
+	w.cutscene.cancel()
+	await until(func(): return fin[0], 8.0)
+	check(fin[0] and not w.cutscene.vision.visible and not w.dialogue.visible and not w.player.control_locked, "cancelling a memory mid-way clears it and returns control (%s %s %s %s)" % [fin[0], w.cutscene.vision.visible, w.dialogue.visible, w.player.control_locked])
+
+	# ---------------------------------------------- relive a found memory from Pause > Memories
+	await until(func(): return Game.world and not Game.world.player.dead and not Game.world.transitioning, 10.0)
+	w = Game.world
+	w.player.hp = 99
 	Game.state.memories = Story.MEMORY_ORDER.duplicate()
 	var pause = w.pause_menu
 	check(pause != null, "pause menu found")

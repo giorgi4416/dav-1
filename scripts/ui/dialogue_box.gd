@@ -22,6 +22,7 @@ var _typing := false
 var _wait_choice := false
 var _blip_t := 0.0
 var _ready_t := 0.0
+var _aborted := false
 
 func _ready() -> void:
 	layer = 30
@@ -109,6 +110,7 @@ func _layout() -> void:
 
 func say(lines: Array) -> void:
 	visible = true
+	_aborted = false
 	var li := 0
 	for l in lines:
 		var who: String = l[0]
@@ -127,6 +129,15 @@ func say(lines: Array) -> void:
 		_typing = true
 		_ready_t = 0.0
 		await advanced
+		if _aborted:
+			break
+	visible = false
+
+## Stop whatever is being said (a cinematic was cancelled): the waiting say() returns at once.
+func abort() -> void:
+	if visible and not _wait_choice:
+		_aborted = true
+		advanced.emit()
 	visible = false
 
 func choose(prompt: Array, options: Array) -> int:

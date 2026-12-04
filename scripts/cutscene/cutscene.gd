@@ -91,7 +91,8 @@ func cancel() -> void:
 	if not running:
 		return
 	_skipped = true
-	W.dialogue.visible = false
+	W.dialogue.abort()
+	_clear_vision()
 	end()
 var W:
 	get: return Game.world
@@ -290,27 +291,35 @@ func memory_vision(id: String, relive := false) -> void:
 	tw.tween_property(vision, "modulate", Color(1, 1, 1, 1), 1.6).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	await show_card(m.name, "a memory of Eda", 1.4)
+	if _skipped:
+		return
 	var cb := func(i: int, _who: String):
 		if is_instance_valid(stage): stage.beat(i)
 	W.dialogue.line_started.connect(cb)
 	await W.dialogue.say(m.lines)
 	W.dialogue.line_started.disconnect(cb)
+	if _skipped:            # cancelled (room reload / death): cancel() already cleaned up
+		return
 	if is_instance_valid(stage):
 		stage.dissolve(1.8)
 	await wait(1.0)
 	var tw2 := create_tween()
 	tw2.tween_property(vision, "modulate", Color(1.5, 1.4, 1.2, 0.0), 1.4)
 	await tw2.finished
-	vision.visible = false
-	for c in vision.get_children():
-		c.queue_free()
-	stage = null
+	_clear_vision()
 	var mus: String = W.room.music
 	Audio.music(W.region if mus == "boss" or mus == "final" else mus, 2.5)
 	end()
 	if not relive:
 		W.hud.toast(tr("Memories of Eda: %d / 8") % Game.memory_count(), 3.0)
 		W.autosave()
+
+func _clear_vision() -> void:
+	vision.visible = false
+	vision.modulate = Color(1, 1, 1, 1)
+	for c in vision.get_children():
+		c.queue_free()
+	stage = null
 
 func _build_vision(id: String) -> void:
 	for c in vision.get_children():

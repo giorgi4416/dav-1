@@ -532,6 +532,9 @@ func _st_dodge(delta: float) -> void:
 			_start_attack(is_on_floor())
 
 func is_invulnerable() -> bool:
+	# 4.1: never hurt while a cinematic holds the controls (he cannot defend himself)
+	if Game.world and is_instance_valid(Game.world) and Game.world.cutscene and Game.world.cutscene.running:
+		return true
 	return _invuln > 0 or (state == S.DODGE and _state_t > 0.03 and _state_t < 0.3) or (state == S.DASH) or dead
 
 func _start_dash() -> void:
@@ -622,7 +625,7 @@ func take_hit(info: Dictionary) -> String:
 	return "hit"
 
 func take_hazard_damage() -> void:
-	if dead:
+	if dead or (Game.world and is_instance_valid(Game.world) and Game.world.cutscene and Game.world.cutscene.running):
 		return
 	hp -= 1
 	Audio.sfx("hurt")
