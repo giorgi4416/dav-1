@@ -23,6 +23,15 @@ func _ready() -> void:
 		_pool.append(_make_player("SFX"))
 	apply_volumes()
 
+## Release every playback before the engine shuts down (otherwise the ogg playback objects of the stream
+## still playing at exit are reported as leaked).
+func _exit_tree() -> void:
+	for p in [_music_a, _music_b] + _pool:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	_cache.clear()
+
 func _make_player(bus: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.bus = bus

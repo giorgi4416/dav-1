@@ -4,7 +4,7 @@ extends Node
 ## CHAPTER REPLAY replays regions, guardians and films in an isolated sandbox that never touches the save.
 
 const Chapters = preload("res://scripts/data/chapters.gd")
-const TESTS := ["autotest", "bossrespawn", "checkpoint", "shots_ka", "sweep", "doors", "shots_prologue", "shots", "menutest", "shots_v4"]
+const TESTS := ["autotest", "bossrespawn", "checkpoint", "shots_ka", "sweep", "doors", "shots_prologue", "shots", "menutest", "shots_v4", "cinetest"]
 
 var ui: Control
 var menu: VBoxContainer
@@ -302,7 +302,7 @@ func _menu_button(text: String, cb: Callable, enabled := true) -> Button:
 	b.focus_entered.connect(func():
 		Audio.sfx("ui_move", 0.05, -6.0))
 	b.mouse_entered.connect(func():
-		if not b.disabled: b.grab_focus())
+		_safe_focus(b))
 	b.pressed.connect(func():
 		if _busy: return
 		Audio.sfx("menu_select", 0.0, -4.0)
@@ -328,7 +328,7 @@ func _build_menu() -> void:
 	menu.add_child(_menu_button("SETTINGS", _settings))
 	menu.add_child(_menu_button("CREDITS", _credits))
 	menu.add_child(_menu_button("EXIT", func(): get_tree().quit()))
-	(cont if Game.has_save() else ng).grab_focus.call_deferred()
+	_safe_focus.call_deferred(cont if Game.has_save() else ng)
 	_place_ui()
 
 func _place_ui() -> void:
@@ -405,9 +405,15 @@ func _overlay(content: Control, heading: String, w := 300.0, h := 196.0) -> void
 func _focus_first(content: Control, fallback: Control) -> void:
 	for c in content.find_children("*", "Button", true, false):
 		if not (c as Button).disabled:
-			(c as Button).grab_focus()
+			_safe_focus(c)
 			return
-	fallback.grab_focus()
+	_safe_focus(fallback)
+
+## Focus only what can still take it (a menu rebuilt in the same frame, or the bell sequence's locked buttons).
+func _safe_focus(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.focus_mode != Control.FOCUS_NONE and c.is_visible_in_tree() \
+			and not (c is BaseButton and (c as BaseButton).disabled) and not _busy:
+		c.grab_focus()
 
 func _close_overlay() -> void:
 	if overlay:

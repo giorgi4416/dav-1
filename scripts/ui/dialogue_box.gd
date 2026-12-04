@@ -4,6 +4,8 @@ class_name DialogueBox
 
 signal advanced
 signal chosen(index: int)
+## 4.1: emitted as each line begins, so cinematics can stage their beats on the line being read.
+signal line_started(index: int, who: String)
 
 const Story = preload("res://scripts/data/story.gd")
 const NAME_COLORS := {"ilyan": Color(0.6, 0.85, 0.95), "eda": Color(0.95, 0.8, 0.55), "hymn": Color(0.75, 0.8, 1.0),
@@ -107,8 +109,11 @@ func _layout() -> void:
 
 func say(lines: Array) -> void:
 	visible = true
+	var li := 0
 	for l in lines:
 		var who: String = l[0]
+		line_started.emit(li, who)
+		li += 1
 		_layout()
 		name_label.text = tr(Story.SPEAKERS.get(who, who))
 		name_label.add_theme_color_override("font_color", NAME_COLORS.get(who, Color(0.93, 0.82, 0.48)))

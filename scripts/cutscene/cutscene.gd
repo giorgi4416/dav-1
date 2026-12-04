@@ -250,28 +250,42 @@ func _rising_motes() -> void:
 		tw.tween_callback(m.queue_free)
 
 # ----------------------------------------------------------------- memory vision
+## 4.1: each memory is a small staged film (MemoryStage): painted parallax setting, animated children,
+## a camera that answers each line of dialogue, breathing light, particles, and a dissolve back to the present.
+var stage: MemoryStage
+
 func memory_vision(id: String) -> void:
 	var m: Dictionary = Story.MEMORIES.get(id, {})
 	if m.is_empty():
 		return
 	begin(true, true)
-	Audio.duck(-20, 9.0)
+	Audio.music("memory", 2.0)
 	Audio.sfx("memory")
-	Fx.flash(Color(1, 0.9, 0.7, 0.7), 1.0)
+	Fx.flash(Color(1, 0.93, 0.78, 0.9), 1.4)
 	_build_vision(id)
 	vision.visible = true
-	vision.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(vision, "modulate:a", 1.0, 1.0)
+	vision.modulate = Color(1.6, 1.5, 1.3, 0.0)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(vision, "modulate", Color(1, 1, 1, 1), 1.6).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	await show_card(m.name, "a memory of Eda", 1.2)
+	await show_card(m.name, "a memory of Eda", 1.4)
+	var cb := func(i: int, _who: String):
+		if is_instance_valid(stage): stage.beat(i)
+	W.dialogue.line_started.connect(cb)
 	await W.dialogue.say(m.lines)
+	W.dialogue.line_started.disconnect(cb)
+	if is_instance_valid(stage):
+		stage.dissolve(1.8)
+	await wait(1.0)
 	var tw2 := create_tween()
-	tw2.tween_property(vision, "modulate:a", 0.0, 1.0)
+	tw2.tween_property(vision, "modulate", Color(1.5, 1.4, 1.2, 0.0), 1.4)
 	await tw2.finished
 	vision.visible = false
 	for c in vision.get_children():
 		c.queue_free()
+	stage = null
+	var mus: String = W.room.music
+	Audio.music(W.region if mus == "boss" or mus == "final" else mus, 2.5)
 	var n := Game.memory_count()
 	W.hud.toast(tr("Memories of Eda: %d / 8") % n, 3.0)
 	end()
@@ -280,50 +294,9 @@ func memory_vision(id: String) -> void:
 func _build_vision(id: String) -> void:
 	for c in vision.get_children():
 		c.queue_free()
-	var vs := root.size
-	var bg := ColorRect.new()
-	bg.color = Color(0.18, 0.12, 0.08)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vision.add_child(bg)
-	# warm sepia "remembered" stage: a soft window glow, a floor, the two children
-	var glow := TextureRect.new()
-	glow.texture = RoomBuilder.light_texture("light_warm")
-	glow.stretch_mode = TextureRect.STRETCH_SCALE
-	glow.size = Vector2(220, 220)
-	glow.position = Vector2(vs.x * 0.5 - 110, vs.y * 0.18 - 60)
-	glow.modulate = Color(1, 1, 1, 0.45)
-	vision.add_child(glow)
-	var floor_r := ColorRect.new()
-	floor_r.color = Color(0.3, 0.2, 0.13)
-	floor_r.position = Vector2(0, vs.y * 0.62)
-	floor_r.size = Vector2(vs.x, vs.y)
-	vision.add_child(floor_r)
-	var line := ColorRect.new()
-	line.color = Color(0.55, 0.4, 0.25)
-	line.position = Vector2(0, vs.y * 0.62)
-	line.size = Vector2(vs.x, 1)
-	vision.add_child(line)
-	var holder := Node2D.new()
-	vision.add_child(holder)
-	var eda := Sprites.make("children", "eda")
-	eda.position = Vector2(vs.x * 0.5 + 18, vs.y * 0.62)
-	eda.flip_h = true
-	eda.scale = Vector2(2, 2)
-	holder.add_child(eda)
-	var boy := Sprites.make("children", "ilyan_child")
-	boy.position = Vector2(vs.x * 0.5 - 18, vs.y * 0.62)
-	boy.scale = Vector2(2, 2)
-	holder.add_child(boy)
-	if id == "mem_bell":
-		var hy := Sprites.make("hymn", "sing")
-		hy.position = Vector2(vs.x * 0.5 + 80, vs.y * 0.62)
-		hy.modulate = Color(1, 0.9, 0.7, 0.5)
-		holder.add_child(hy)
-	var vig := TextureRect.new()
-	vig.texture = load("res://assets/ui/vignette.png")
-	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vig.stretch_mode = TextureRect.STRETCH_SCALE
-	vision.add_child(vig)
+	stage = MemoryStage.new()
+	vision.add_child(stage)
+	stage.setup(id, get_viewport().get_visible_rect().size)
 
 # ----------------------------------------------------------------- the great bell of St. Ulme
 func ring_great_bell(bell) -> void:
