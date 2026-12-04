@@ -351,7 +351,7 @@ func _keeper() -> void:
 	await at(72.0)
 	if _skipped: return
 	# the Bell rings — with a different voice
-	tween_cam(Vector2(60, -40), 1.25, 3.0)
+	tween_cam(Vector2(44, -22), 1.15, 3.0)
 	var bl: Sprite2D = stage.get_meta("bell_light")
 	var btw := bl.create_tween()
 	btw.tween_property(bl, "modulate:a", 0.9, 0.3)
