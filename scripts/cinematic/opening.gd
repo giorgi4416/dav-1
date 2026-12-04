@@ -80,8 +80,10 @@ func _run() -> void:
 	_shot_hall()
 	cam = Vector2(0, -26); zoom = 1.45
 	await at(3.0)
+	if _skipped: return
 	shake(0.6)
 	await at(8.0)
+	if _skipped: return
 	# the slow reveal: from deep darkness the hall resolves, the camera eases back
 	set_tint(Color(0.32, 0.36, 0.48), 0.01)
 	var tw := create_tween()
@@ -90,73 +92,98 @@ func _run() -> void:
 	set_tint(Color(0.8, 0.84, 0.96), 6.0)
 	# ================================================================ II. the stranger
 	await at(T2 + 2.0)
+	if _skipped: return
 	ilyan.play("wake")
 	ilyan.pause()
 	ilyan.frame = 1
 	await at(T2 + 2.4)
+	if _skipped: return
 	await cut(_shot_face, 0.35)
+	if _skipped: return
 	face.frame = 0
 	tween_cam(Vector2(-6, 4), 1.08, 6.0)
 	await at(T2 + 3.4)
+	if _skipped: return
 	face.frame = 1
 	await at(T2 + 4.3)
+	if _skipped: return
 	face.frame = 2
 	say("...where am I?", 2.0)
 	await at(T2 + 6.0)
+	if _skipped: return
 	await cut(_shot_hands, 0.3)
+	if _skipped: return
 	hands.frame = 0
 	tween_cam(Vector2(0, -4), 1.12, 5.0)
 	await at(T2 + 7.0)
+	if _skipped: return
 	hands.frame = 1
 	say("These hands... these clothes. Whose are they?", 2.6)
 	await at(T2 + 8.0)
+	if _skipped: return
 	hands.frame = 0
 	await at(T2 + 10.0)
+	if _skipped: return
 	await cut(_shot_face, 0.3)
+	if _skipped: return
 	face.frame = 3
 	cam = Vector2(4, 0); zoom = 1.0
 	tween_cam(Vector2(0, 2), 1.05, 4.0)
 	await at(T2 + 11.2)
+	if _skipped: return
 	face.frame = 4
 	await at(T2 + 11.4)
+	if _skipped: return
 	face.frame = 3
 	say("I don't remember anything.", 2.4)
 	await at(T2 + 14.0)
+	if _skipped: return
 	await cut(_shot_hands, 0.3)
+	if _skipped: return
 	hands.frame = 0
 	cam = Vector2(0, 0); zoom = 1.0
 	tween_cam(Vector2(0, -6), 1.2, 6.0)
 	await at(T2 + 16.0)
+	if _skipped: return
 	hands.frame = 2
 	# ================================================================ III. the box plays
 	await at(T3)
+	if _skipped: return
 	hands.frame = 3
 	var warm := light("light_warm", Vector2(vs.x * 0.5, vs.y * 0.42), 1.0, 0.0, 1.0, 6)
 	create_tween().tween_property(warm, "modulate:a", 0.75, 2.5)
 	create_tween().tween_property(warm, "scale", Vector2(3.4, 3.4), 3.0)
 	set_tint(Color(0.9, 0.82, 0.72), 3.0)
 	await at(T_MEM - 0.6)
+	if _skipped: return
 	flash(Color(1, 0.9, 0.7, 0.85), 1.2)
 	clear_stage()
 	_shot_memory()
 	await at(T_MEM + 1.0)
+	if _skipped: return
 	say("...a voice. Singing.", 2.6)
 	await at(T_MEM + 5.0)
+	if _skipped: return
 	# a hand reaching toward her — his? hers? the memory will not say
 	var hand := pic("res://assets/v4/memory_hand.png", Vector2(-90, vs.y * 0.62), 0.6, 1.0, 3)
 	hand.modulate.a = 0.0
 	create_tween().tween_property(hand, "modulate:a", 0.95, 1.4)
 	tween_anchor(hand, Vector2(vs.x * 0.24, vs.y * 0.58), 4.5)
 	await at(T_MEM + 9.0)
+	if _skipped: return
 	# a heartbeat-cut back to his face, eye wide, then back into the warmth
 	await cut(_shot_face, 0.15)
+	if _skipped: return
 	face.frame = 5
 	set_tint(Color(0.85, 0.8, 0.78), 0.01)
 	zoom = 1.15
 	await at(T_MEM + 10.4)
+	if _skipped: return
 	await cut(_shot_memory, 0.15)
+	if _skipped: return
 	girl.modulate.a = 0.7
 	await at(T_BREAK)
+	if _skipped: return
 	# the memory tears apart: she flickers and scatters into motes
 	var ftw := create_tween()
 	for i in 10:
@@ -170,6 +197,7 @@ func _run() -> void:
 	burst.preprocess = 0.0
 	tween_cam(Vector2(0, -10), 1.25, 3.0)
 	await at(48.6)
+	if _skipped: return
 	flash(Color(0.85, 0.9, 1.0, 0.9), 0.9)
 	shake(1.5)
 	clear_stage()
@@ -181,17 +209,23 @@ func _run() -> void:
 	ilyan.frame = 2
 	# ================================================================ IV. he rises
 	await at(T4 + 0.6)
+	if _skipped: return
 	tween_cam(Vector2(0, -2), 1.05, 4.0)
 	ilyan.play("wake")
 	await at(T4 + 3.0)
+	if _skipped: return
 	ilyan.play("heal")         # gathers the music box against his chest
 	await at(T4 + 4.6)
+	if _skipped: return
 	ilyan.play("idle")
 	say("It is the only thing I have. I will follow it.", 3.0)
 	await at(T_WALK - 0.8)
+	if _skipped: return
 	await cut(_shot_nave, 0.6)
+	if _skipped: return
 	_walk_t = 0.0
 	await at(T_TITLE)
+	if _skipped: return
 	# the title: one great toll, light blooming at the end of the nave
 	flash(Color(1, 0.95, 0.8, 0.55), 2.0)
 	shake(1.2)
@@ -209,6 +243,7 @@ func _run() -> void:
 	var ttw := create_tween()
 	ttw.tween_property(title, "modulate:a", 1.0, 2.5)
 	await at(T_SUB)
+	if _skipped: return
 	var sub := Label.new()
 	sub.text = tr("ONLY HER SONG REMAINED.")
 	sub.add_theme_font_size_override("font_size", UiTheme.fs(10))
@@ -221,7 +256,9 @@ func _run() -> void:
 	ui.move_child(sub, caption.get_index())
 	create_tween().tween_property(sub, "modulate:a", 1.0, 2.0)
 	await at(T_END - 1.6)
+	if _skipped: return
 	await fade_to(1.0, 1.6)
+	if _skipped: return
 	finish()
 
 # ------------------------------------------------------------------ shots

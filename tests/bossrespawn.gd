@@ -31,7 +31,7 @@ func _start() -> void:
 		if "only_cantor" in OS.get_cmdline_user_args() and a[0] != "cantor": continue
 		await _arena(a)
 	print("==== BOSSRESPAWN DONE: %d passed, %d failed ====" % [passes, fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	Game.quit_game(1 if fails > 0 else 0)
 
 func check(c: bool, what: String) -> void:
 	if c: passes += 1; print("PASS ", what)

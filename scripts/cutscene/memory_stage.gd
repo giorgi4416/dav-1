@@ -177,9 +177,9 @@ func _apply() -> void:
 	var breath := Vector2(sin(_t * 0.37) * 1.2, sin(_t * 0.23 + 1.0) * 0.8)
 	var c := vs * 0.5
 	for L in _layers:
-		var n: Node2D = L.node
-		if not is_instance_valid(n):
+		if not is_instance_valid(L.node):
 			continue
+		var n: Node2D = L.node
 		var d: float = L.depth
 		var z: float = 1.0 + (zoom - 1.0) * d
 		n.scale = Vector2(z, z) * L.base_scale

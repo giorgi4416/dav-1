@@ -120,6 +120,23 @@ func _show(tab: String) -> void:
 			node = sc
 	content.add_child(node)
 
+func _point_relive(btn: Button, id: String) -> void:
+	for c in btn.pressed.get_connections():
+		btn.pressed.disconnect(c.callable)
+	btn.pressed.connect(func(): _relive(id))
+	btn.visible = can_relive()
+
+## Not in the middle of a fight or another cinematic.
+func can_relive() -> bool:
+	var w = Game.world
+	return w != null and not w.cutscene.running and not (w.active_boss and w.active_boss.fighting) and not w.player.dead
+
+func _relive(id: String) -> void:
+	if not can_relive():
+		return
+	close()
+	Game.world.cutscene.memory_vision(id, true)
+
 func _journal() -> Control:
 	## The Memory Archive: discovery order, titles, the full vision text, and hints for what is missing.
 	var h := HBoxContainer.new()
@@ -134,10 +151,19 @@ func _journal() -> Control:
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.custom_minimum_size = Vector2(128, 0)
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# 4.1: every found memory can be watched again from here
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var relive := UiTheme.button("Relive this memory", func(): pass)
+	relive.custom_minimum_size = Vector2(110, 18)
+	relive.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	relive.visible = false
 	var n := Game.memory_count()
 	var bar := "[" + "#".repeat(n) + "-".repeat(8 - n) + "]"
 	detail.text = tr("MEMORIES OF EDA  %d / 8") % n + "\n" + bar + "\n\n" + tr("Each memory you find is kept here, in the order you found it. Find all eight before the end.") + "\n\n" + tr("Current goal:") + "\n" + Game.objective()
-	h.add_child(detail)
+	right.add_child(relive)
+	right.add_child(detail)
+	h.add_child(right)
 	list.add_child(UiTheme.label(tr("Found (%d/8)") % n, Color(0.93, 0.82, 0.48)))
 	var order := 1
 	for id in Game.state.memories:
@@ -148,7 +174,8 @@ func _journal() -> Control:
 			var t := "%d. %s\n(%s)\n\n" % [num, tr(m.name), tr(m.region)]
 			for l in m.lines:
 				t += ("%s: " % tr(Story.SPEAKERS.get(l[0], l[0])) if l[0] != "" else "") + tr(l[1]) + "\n"
-			detail.text = t)
+			detail.text = t
+			_point_relive(relive, id))
 		b.custom_minimum_size = Vector2(116, 18)
 		list.add_child(b)
 		order += 1

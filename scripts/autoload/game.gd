@@ -4,7 +4,7 @@ extends Node
 const SAVE_PATH := "user://hymn_save.json"
 const SETTINGS_PATH := "user://hymn_settings.json"
 const VERSION := 1
-const VERSION_NAME := "4.0"
+const VERSION_NAME := "4.1"
 const UNLOCKS_PATH := "user://hymn_unlocks.json"
 
 signal state_changed
@@ -322,6 +322,17 @@ func to_title() -> void:
 	in_gameplay = false
 	end_sandbox()
 	change_scene_to("res://scenes/main.tscn")
+
+## Leave the game cleanly: settings saved, music and sounds stopped, and a few frames for the audio server to
+## release its playbacks before the process ends (quitting in the same frame leaked them at exit).
+func quit_game(code := 0) -> void:
+	save_settings()
+	Audio.release_all()
+	await get_tree().process_frame
+	OS.delay_msec(150)            # real time, so the mixing thread runs at least once (frames can be instant)
+	for i in 2:
+		await get_tree().process_frame
+	get_tree().quit(code)
 
 func haptic(ms: int) -> void:
 	if settings.haptics and OS.has_feature("mobile"):

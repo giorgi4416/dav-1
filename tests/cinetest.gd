@@ -33,7 +33,7 @@ func _start() -> void:
 	await _run()
 	Game.set_setting("lang", "en")
 	print("==== CINETEST DONE: %d passed, %d failed ====" % [passes, fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	Game.quit_game(1 if fails > 0 else 0)
 
 func check(c: bool, what: String) -> void:
 	if c: passes += 1; print("PASS ", what)
@@ -86,8 +86,12 @@ func _run() -> void:
 		await _memories()
 	if only == "" or only == "end":
 		await _endings()
+	elif only in ["keeper", "unsung", "lullaby"]:
+		await _one_ending(only, ["keeper", "unsung", "lullaby"].find(only))
+	elif only == "skip":
+		await _ending_skip("lullaby")
 	Game.to_title()
-	await secs(0.5)
+	await secs(6.0)
 	var after := FileAccess.get_file_as_string(Game.SAVE_PATH) if FileAccess.file_exists(Game.SAVE_PATH) else ""
 	check(before == after, "the main save is untouched by the cinematic suite")
 
@@ -141,6 +145,113 @@ func _memories() -> void:
 		check(cs.vision.get_child_count() == 0 or not is_instance_valid(cs.stage), "%s: the stage is freed" % id)
 		await secs(0.4)
 
+	# ---------------------------------------------- relive a found memory from Pause > Memories
+	w = Game.world
+	Game.state.memories = Story.MEMORY_ORDER.duplicate()
+	var pause = w.pause_menu
+	check(pause != null, "pause menu found")
+	if pause:
+		pause.open()
+		await secs(0.3)
+		pause._show("journal")
+		await secs(0.3)
+		var mb: Button = null
+		var rb: Button = null
+		for b in pause.find_children("*", "Button", true, false):
+			if b.text.ends_with(tr(Story.MEMORIES["mem_river"].name)): mb = b
+		check(mb != null, "the journal lists a found memory")
+		if mb:
+			mb.pressed.emit()
+			for b in pause.find_children("*", "Button", true, false):
+				if b.text == "Relive this memory" and b.visible: rb = b
+			check(rb != null, "a found memory offers 'Relive this memory'")
+			if rb:
+				var count_before := Game.memory_count()
+				rb.pressed.emit()
+				await secs(2.4)
+				check(not pause.visible and w.cutscene.stage != null and w.cutscene.stage.id == "mem_river", "reliving plays the memory film again")
+				await until(func(): return not w.cutscene.running, 120.0)
+				check(not w.cutscene.running and Game.memory_count() == count_before, "after reliving, play resumes and nothing is added")
+
 # ------------------------------------------------------------------ endings
 func _endings() -> void:
-	pass
+	var i := 0
+	for ending in ["keeper", "unsung", "lullaby"]:
+		await _one_ending(ending, i)
+		i += 1
+	await _ending_skip("lullaby")
+
+func _final_choice_to(index: int) -> bool:
+	var w = await _enter_world("lastbell", "last_threshold")
+	Game.state.memories = Story.MEMORY_ORDER.duplicate()
+	Game.mark_seen("prologue")
+	w.load_room("bell_heart", {})
+	await secs(0.5)
+	var boss = w.active_boss
+	if boss == null:
+		return false
+	w.cutscene.final_choice(boss)
+	var got := await until(func(): return Game.world and Game.world.dialogue._wait_choice, 60.0)
+	if not got:
+		return false
+	var btns: Array = Game.world.dialogue.choice_box.get_children()
+	check(btns.size() == 3 and not btns[2].disabled, "final choice offers three endings (all memories)")
+	await secs(0.3)
+	Game.world.dialogue.chosen.emit(index)
+	return await until(func(): return scene() != null and scene().name == "Ending", 40.0)
+
+func _one_ending(ending: String, index: int) -> void:
+	var ok := await _final_choice_to(index)
+	check(ok, "%s: the final choice leads into the ending film" % ending)
+	if not ok:
+		return
+	var f = scene()
+	check(f is Film and f.ending == ending and Game.state.ending == ending, "%s: the film plays this ending (%s)" % [ending, f.get("ending")])
+	check(f.music.stream != null and f.music.stream.resource_path.ends_with("ending_%s.ogg" % ending), "%s: its own score" % ending)
+	var expected: Array = Story.ENDINGS[ending].lines.map(func(x): return tr(x))
+	var seen_caps: Array = []
+	var shots_seen := {}
+	var marks := [3.0, 9.0, 15.0, 20.0, 26.0, 31.0, 36.0, 44.0, 52.0, 60.0, 67.0, 74.0, 80.0, 86.0]
+	var mi := 0
+	while is_instance_valid(f) and f.now() < f.T_CREDITS + 1.0 and scene() == f:
+		var c: String = f.caption.text
+		if f.caption.modulate.a > 0.3 and (seen_caps.is_empty() or seen_caps[-1] != c):
+			seen_caps.append(c)
+		shots_seen[f.shot] = true
+		if mi < marks.size() and f.now() >= marks[mi]:
+			await shot("%s_%02d" % [ending, int(marks[mi])])
+			mi += 1
+		await get_tree().process_frame
+	check(seen_caps == expected, "%s: every epilogue line is shown, in order (%d/%d)" % [ending, seen_caps.size(), expected.size()])
+	var want_shots := {"keeper": ["heart", "close", "hands", "dawn"], "unsung": ["heart", "close", "hands", "candle", "dawn"], "lullaby": ["heart", "close", "hands", "box", "roof"]}
+	var missing: Array = want_shots[ending].filter(func(x): return not shots_seen.has(x))
+	check(missing.is_empty(), "%s: all its shots were played (%s, missing %s)" % [ending, shots_seen.keys(), missing])
+	check(f._credits_on and f.credits != null, "%s: the credits roll over the final scene" % ending)
+	check(f.credits.text.find(tr(Story.ENDINGS[ending].title)) >= 0, "%s: the credits name the ending" % ending)
+	await secs(2.0)
+	await shot("%s_credits" % ending)
+	var back := await until(is_title_scene, 120.0)
+	check(back, "%s: the credits end on the title screen" % ending)
+	check(not Game.sandbox, "%s: the sandbox is closed afterwards" % ending)
+
+func is_title_scene() -> bool:
+	return scene() != null and scene().name == "Main"
+
+func _ending_skip(ending: String) -> void:
+	var ok := await _final_choice_to(2)
+	if not ok:
+		check(false, "skip test: ending reached")
+		return
+	var f = scene()
+	await secs(4.0)
+	f.skip()
+	await secs(2.0)
+	check(f._credits_on and scene() == f, "Skip during the ending goes to the credits, not past them")
+	var shot_after: String = f.shot
+	await secs(3.0)
+	check(f.shot == shot_after and f.shot == "roof", "...over the final scene, and nothing from the film overwrites it (%s)" % f.shot)
+	f._credits_t = 2.0
+	var ev := InputEventAction.new()
+	ev.action = "ui_accept"; ev.pressed = true
+	Input.parse_input_event(ev)
+	check(await until(is_title_scene, 8.0), "tapping during the credits returns to the title")

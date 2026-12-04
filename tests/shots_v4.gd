@@ -17,7 +17,7 @@ func _start() -> void:
 	Game.set_setting("lang", lang)
 	await _run()
 	Game.set_setting("lang", "en")
-	get_tree().quit()
+	Game.quit_game()
 
 func f(n: int) -> void:
 	for i in n: await get_tree().process_frame

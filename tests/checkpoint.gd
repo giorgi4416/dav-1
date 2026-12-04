@@ -22,7 +22,7 @@ func _start() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _run()
 	print("==== CHECKPOINT DONE: %d passed, %d failed ====" % [passes, fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	Game.quit_game(1 if fails > 0 else 0)
 
 func check(c: bool, what: String) -> void:
 	if c: passes += 1; print("PASS ", what)

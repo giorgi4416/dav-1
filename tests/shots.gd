@@ -16,7 +16,7 @@ func _start() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	get_window().size = Vector2i(2340, 1080)
 	await _run()
-	get_tree().quit()
+	Game.quit_game()
 
 func f(n: int) -> void:
 	for i in n:

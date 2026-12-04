@@ -20,6 +20,7 @@ var skip_btn: Button
 var _skippable := false
 var _skipped := false
 var root: Control
+var vig: TextureRect             # 4.1: closes in around the subject during in-world cinematics
 
 func _ready() -> void:
 	layer = 25
@@ -34,6 +35,13 @@ func _ready() -> void:
 	vision.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vision.visible = false
 	root.add_child(vision)
+	vig = TextureRect.new()
+	vig.texture = load("res://assets/ui/vignette.png")
+	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vig.stretch_mode = TextureRect.STRETCH_SCALE
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vig.modulate = Color(0, 0, 0, 0)
+	root.add_child(vig)
 	for i in 2:
 		var b := ColorRect.new()
 		b.color = Color(0, 0, 0)
@@ -105,6 +113,8 @@ func begin(letterbox := true, hud := true, skippable := false) -> void:
 
 func end() -> void:
 	set_bars(0.0, 0.5)
+	vignette(0.0, 0.6)
+	Engine.time_scale = 1.0
 	camera_override = false
 	running = false
 	hide_hud = false
@@ -112,6 +122,16 @@ func end() -> void:
 	W.player.control_locked = false
 	W.player.auto_move = 0.0
 	W.hud.refresh()
+
+## Darken the frame's edges (a = strength) so the eye goes to the subject.
+func vignette(a: float, t := 0.8) -> void:
+	create_tween().tween_property(vig, "modulate", Color(0, 0, 0, a), t)
+
+## A short slow-motion beat in real time (e.g. a guardian's last breath); always restores normal speed.
+func slowmo(scale_t: float, real_secs: float) -> void:
+	Engine.time_scale = scale_t
+	await get_tree().create_timer(real_secs, true, false, true).timeout
+	Engine.time_scale = 1.0
 
 func set_bars(h: float, t: float) -> void:
 	var tw := create_tween().set_parallel()
@@ -241,7 +261,8 @@ func _rising_motes() -> void:
 		var mat := CanvasItemMaterial.new()
 		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		m.material = mat
-		m.position = Vector2(randf_range(150, 900), randf_range(150, 200))
+		var c: Vector2 = camera_point if camera_override else W._cam_pos
+		m.position = c + Vector2(randf_range(-260, 260), randf_range(40, 100))
 		W.fx.add_child(m)
 		var tw := m.create_tween()
 		tw.tween_interval(randf() * 4.0)
@@ -254,7 +275,7 @@ func _rising_motes() -> void:
 ## a camera that answers each line of dialogue, breathing light, particles, and a dissolve back to the present.
 var stage: MemoryStage
 
-func memory_vision(id: String) -> void:
+func memory_vision(id: String, relive := false) -> void:
 	var m: Dictionary = Story.MEMORIES.get(id, {})
 	if m.is_empty():
 		return
@@ -286,10 +307,10 @@ func memory_vision(id: String) -> void:
 	stage = null
 	var mus: String = W.room.music
 	Audio.music(W.region if mus == "boss" or mus == "final" else mus, 2.5)
-	var n := Game.memory_count()
-	W.hud.toast(tr("Memories of Eda: %d / 8") % n, 3.0)
 	end()
-	W.autosave()
+	if not relive:
+		W.hud.toast(tr("Memories of Eda: %d / 8") % Game.memory_count(), 3.0)
+		W.autosave()
 
 func _build_vision(id: String) -> void:
 	for c in vision.get_children():
@@ -306,7 +327,8 @@ func ring_great_bell(bell) -> void:
 	await walk(p, bell.global_position.x + side * 30, 50)
 	p.facing = int(-side)
 	Sprites.flip_offset(p.sprite, "ilyan", -side < 0)
-	await cam_to(bell.global_position + Vector2(0, -50), 1.0)
+	vignette(0.7, 1.0)
+	await cam_to(bell.global_position + Vector2(0, -50), 1.4)
 	if not _alive(bell): return
 	# Ilyan hums the fragment he remembers into the bell
 	p.force_anim("heal")
@@ -365,14 +387,17 @@ func boss_intro(boss) -> void:
 	var data: Dictionary = Story.BOSSES[boss.boss_id]
 	var first := not Game.seen("intro_" + boss.boss_id)
 	begin(true, true, not first)
-	await cam_to(boss.global_position + Vector2(0, -40), 1.0)
+	vignette(0.85, 1.2)
+	await cam_to(boss.global_position + Vector2(0, -40), 1.4 if first else 1.0)
 	if not _alive(boss): return
+	Fx.burst(boss.global_position + Vector2(0, -30), Color(0.9, 0.85, 0.7), 16, 50, 1.4, -20)
 	boss.intro_pose()
 	if first:
 		await W.dialogue.say(data.intro)
 	if not _alive(boss): return
 	Audio.sfx("roar")
 	Fx.shake(3, 0.6)
+	Fx.flash(Color(1, 0.9, 0.75, 0.35), 0.6)
 	if not _skipped:
 		await show_card(data.title, data.sub, 1.0)
 	Game.mark_seen("intro_" + boss.boss_id)
@@ -383,13 +408,18 @@ func boss_defeat(boss) -> void:
 	var bid: String = boss.boss_id
 	var data: Dictionary = Story.BOSSES[bid]
 	begin(true, true)
-	await cam_to(boss.global_position + Vector2(0, -40), 0.8)
+	vignette(0.9, 0.5)
+	Fx.flash(Color(1, 0.97, 0.9, 0.6), 0.8)
+	await slowmo(0.25, 0.9)              # the last blow lands slowly
+	await cam_to(boss.global_position + Vector2(0, -40), 1.0)
 	if not _alive(boss): return
 	if data.death.size() > 0:
 		await W.dialogue.say(data.death)
 	await wait(0.6)
 	if not _alive(boss): return
 	boss.dissolve()
+	for k in 3:
+		Fx.burst(boss.global_position + Vector2(randf_range(-14, 14), -20 - k * 14), Color(0.95, 0.88, 0.65), 14, 40, 1.8, -40)
 	Audio.sfx("boss_die")
 	Fx.flash(Color(1, 0.95, 0.8, 0.8), 1.5)
 	Fx.shake(4, 1.2)
@@ -417,9 +447,11 @@ func boss_defeat(boss) -> void:
 func final_choice(boss) -> void:
 	begin(true, true)
 	Audio.music("ending", 3.0, false)
-	await cam_to(boss.global_position + Vector2(-40, -40), 1.2)
+	vignette(0.9, 2.0)
+	await cam_to(boss.global_position + Vector2(-40, -40), 2.0)
 	if not _alive(boss): return
 	boss.calm()
+	_rising_motes()
 	await W.dialogue.say([["hymn", "...Stop. Please."], ["hymn", "If I stop singing, all of it comes back. Every name. Every grave. All at once."],
 		["hymn", "I promised. I promised someone I would hold it so he wouldn't have to."], ["ilyan", "You promised me, Eda."],
 		["hymn", "...Ilyan?"], ["hymn", "You kept the song."]])

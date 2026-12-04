@@ -327,7 +327,7 @@ func _build_menu() -> void:
 		menu.add_child(_menu_button("TEST SELECT", _test_select))
 	menu.add_child(_menu_button("SETTINGS", _settings))
 	menu.add_child(_menu_button("CREDITS", _credits))
-	menu.add_child(_menu_button("EXIT", func(): get_tree().quit()))
+	menu.add_child(_menu_button("EXIT", func(): Game.quit_game()))
 	_safe_focus.call_deferred(cont if Game.has_save() else ng)
 	_place_ui()
 
@@ -358,7 +358,7 @@ func _notification(what: int) -> void:
 		elif overlay:
 			_close_overlay()
 		else:
-			get_tree().quit()
+			Game.quit_game()
 
 ## Language switched in Settings: rebuild every visible text immediately (no restart).
 func _on_settings_changed() -> void:

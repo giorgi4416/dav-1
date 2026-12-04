@@ -1,4 +1,4 @@
-# THE LAST HYMN — VERSION 4.0 — THE GRAND CINEMATIC & VISUAL OVERHAUL
+# THE LAST HYMN — VERSION 4.1 — THE FINAL CINEMATIC & MEMORY OVERHAUL
 
 *An original dark-gothic pixel-art action metroidvania for Android phones.*
 
@@ -36,6 +36,11 @@ The **music box** heals; charges refill at **Vigils** (checkpoints that also sav
 **Title & films (4.0):** a cathedral title screen around the Mourning Bell; NEW GAME rings it by hand;
 the opening film *The Man Who Remembers a Song*; the revelation film *The Great Silence* late in the story;
 **CHAPTER REPLAY** (regions, guardians, films — in a sandbox that never touches your save) and a debug-only TEST SELECT.
+
+**Memories & finale (4.1):** each of the eight memories of Eda is a small staged film (painted three-layer
+parallax setting, animated children, a camera that answers each line, light and particles) and can be relived from
+Pause > Memories. The ending is one film in three acts with its own score for each ending, and the credits roll
+over the living final scene.
 
 **Story:** NPCs whose dialogue changes as you progress (Maud, Tobiah, Osk, Wren, Aurel),
 six lore relics, eight memory visions of Eda, two films, guardian intros and deaths,
@@ -76,7 +81,7 @@ scripts/
   objects/               npc, pickup, vigil, silent_bell, gate, veil, breakable, seal_door, hazard, water_zone
   ui/                    hud, touch_controls, dialogue_box, pause_menu, map_view, settings_panel, ui_theme
   cutscene/cutscene.gd   in-world director: awakening, memory visions, boss intros/defeats, final choice
-  cinematic/             film.gd (shot system), opening.gd (The Man Who Remembers a Song), prologue.gd (The Great Silence)
+  cinematic/             film.gd (shot system), opening.gd (The Man Who Remembers a Song), prologue.gd (The Great Silence), ending_film.gd (the three endings, 4.1)
   data/                  story.gd (all narrative text), chapters.gd (Chapter Replay states), rooms.gd + sprite_meta.gd + lang_ka.gd (generated)
 assets/                  generated pixel art, tiles, backgrounds, font, music (ogg), sfx (wav)
 tools/                   asset & world pipeline (excluded from the game export)
@@ -113,6 +118,8 @@ python3 tools/world/reachability.py       # verify progression
 godot --headless --fixed-fps 60 -- autotest                 # 110 end-to-end checks, exits non-zero on failure
 godot --headless --fixed-fps 60 -- menutest                 # 4.0 title, bell sequence, films, Chapter Replay isolation
 godot --headless --fixed-fps 60 -- autotest ending=lullaby  # choose which ending the test takes
+godot --headless --fixed-fps 60 -- cinetest                 # 4.1: every memory, relive, all three ending films, skip
+xvfb-run -s "-screen 0 2340x1080x24" godot --rendering-driver opengl3 --resolution 2340x1080 -- cinetest out=/tmp/cine/ [lang=ka] [only=mem|end|keeper|unsung|lullaby|skip]
 xvfb-run -s "-screen 0 2340x1080x24" godot --rendering-driver opengl3 -- shots out=/tmp/shots/
 ```
 

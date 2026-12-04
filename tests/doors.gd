@@ -25,7 +25,7 @@ func _start() -> void:
 	await _run()
 	await _orchard_descent()
 	print("==== DOORS DONE: %d passed, %d failed ====" % [passes, fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	Game.quit_game(1 if fails > 0 else 0)
 
 func frames(n: int) -> void:
 	for i in n:

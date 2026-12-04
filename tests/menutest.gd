@@ -15,7 +15,7 @@ func _start() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await _run()
 	print("==== MENUTEST DONE: %d passed, %d failed ====" % [passes, fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	Game.quit_game(1 if fails > 0 else 0)
 
 func check(c: bool, what: String) -> void:
 	if c: passes += 1; print("PASS ", what)

@@ -17,7 +17,7 @@ func _start() -> void:
 	await _run()
 	print("UNTRANSLATED TOTAL: ", found.size())
 	for k in found.keys(): print("UNTRANSLATED: ", k)
-	get_tree().quit()
+	Game.quit_game()
 
 func f(n: int) -> void:
 	for i in n: await get_tree().process_frame

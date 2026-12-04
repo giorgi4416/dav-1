@@ -99,10 +99,11 @@ func _process(delta: float) -> void:
 	if _shake > 0:
 		_shake = max(0.0, _shake - delta * 6.0)
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+	_layers = _layers.filter(func(L): return is_instance_valid(L.node))
 	for L in _layers:
-		var n: Node2D = L.node
-		if not is_instance_valid(n):
+		if not is_instance_valid(L.node):
 			continue
+		var n: Node2D = L.node
 		var d: float = L.depth
 		# parallax: deeper layers move less; zoom scales around the screen centre with depth too
 		var z: float = 1.0 + (zoom - 1.0) * d
@@ -122,11 +123,10 @@ func now() -> float:
 		return max(pos + AudioServer.get_time_since_last_mix(), _elapsed - 0.35)
 	return _elapsed
 
-## Once skipped, the film's script simply never resumes (the scene is about to be replaced).
+## Once skipped, at() returns at once and every film script returns right after it ("if _skipped: return"),
+## so no coroutine is left waiting on a scene that is being replaced.
 func at(t: float) -> void:
 	while not _skipped and now() < t:
-		await get_tree().process_frame
-	while _skipped and is_inside_tree():
 		await get_tree().process_frame
 
 # ------------------------------------------------------------------ stage
@@ -246,8 +246,10 @@ func fade_to(a: float, t: float) -> void:
 ## A quick dip through black: builds the next shot while the screen is dark.
 func cut(build: Callable, dip := 0.3) -> void:
 	if _skipped:
-		await at(0.0)
+		return
 	await fade_to(1.0, dip)
+	if _skipped:
+		return
 	clear_stage()
 	build.call()
 	await fade_to(0.0, dip)

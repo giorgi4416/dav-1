@@ -417,4 +417,5 @@ KA = {
 "That song... someone sang it to me.": "ეს სიმღერა... ვიღაც მიმღეროდა.",
 "I can't remember her face. I can't remember anything.": "მისი სახე არ მახსოვს. არაფერი მახსოვს.",
 "But the song is still here. I will follow it.": "მაგრამ სიმღერა ისევ აქ არის. მას გავყვები.",
+"Relive this memory": "მოგონების ხელახლა ნახვა",
 }

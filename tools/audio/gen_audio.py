@@ -456,9 +456,131 @@ def v4():
     S('whoosh', noise_band(1.4, 200, 3000, 1.0) * np.sin(np.pi * np.minimum(1, t(1.4) / 1.4)) ** 2 * 0.6)
     S('menu_select', M(bell(midi(74), 1.2, 0.5), musicbox(midi(86), 0.8, 0.4)), (2.0, 0.35))
 
+# ------------------------------------------------------------- 4.1: the three ending scores
+# Times mirror scripts/cinematic/ending_film.gd: FACE 7, HIM 13, HANDS 18, ACT2 23, DAWN 57, TITLE 84, END 92.
+CH_D = [50, 57, 62, 66]; CH_G = [43, 55, 59, 62]; CH_BBM = [46, 53, 58, 62]
+
+def v41():
+    t = t_arr
+    def wind(d, amp=0.05):
+        n = noise_band(d, 150, 900, 1.0)
+        return n * (0.6 + 0.4 * np.sin(2 * np.pi * 0.11 * t(d))) * amp
+    def clink(f=1900, amp=0.5):
+        return M(bell(f, 0.9, amp), bell(f * 1.47, 0.6, amp * 0.5), noise_band(0.9, 3000, 8000, 0.15) * np.exp(-t(0.9) * 25))
+    def pad(tr, chords, start, each, vel=0.07, inst='strings', bright=6):
+        for i, ch in enumerate(chords):
+            for n in ch:
+                if inst == 'strings': tr.add(strings(midi(n), each + 0.6, vel, 1.4, 1.8, bright), start + i * each)
+                elif inst == 'choir': tr.add(choir(midi(n), each + 0.6, vel, 'o', 3, 1.2, 1.8), start + i * each)
+                else: tr.add(organ(midi(n), each + 0.6, vel, 1.0, 1.5), start + i * each)
+    def rev_bell(f, d=3.0, vel=0.6):
+        return np.flip(bell(f, d, vel)) * np.linspace(0.2, 1.0, int(d * SR))
+    def intro(tr):
+        # the Heart of the Bell: a held low D, wind of voices, the Bell's own song
+        tr.add(organ(midi(26), 23.0, 0.10, 3.0, 3.0), 0.0)
+        tr.add(organ(midi(38), 23.0, 0.06, 4.0, 3.0), 0.0)
+        tr.add(wind(23.0, 0.035), 0.0)
+        tr.add(bell(midi(26), 10, 0.9), 0.3); tr.add(bell(midi(50), 8, 0.4), 0.3)
+        for n in [62, 65, 69]: tr.add(choir(midi(n), 9.0, 0.05, 'u', 4, 3.0, 3.0), 1.5)
+        # 7: Eda's voice, alone, from far inside the Bell
+        place_melody(tr, EDA_FIRST, 7.0, 56, lambda f, d: choir(f, d * 60 / 56 + 0.3, 0.17, 'a', 1, 0.1, 0.6))
+        # 13: Ilyan — low strings under her
+        for n in [38, 45]: tr.add(strings(midi(n), 6.0, 0.08, 2.0, 2.0, 4), 13.0)
+        # 18: the hands reach — a rising swell, fingertips meet at ~21
+        pad(tr, [CH_DM, CH_BB, CH_F], 17.5, 1.9, 0.06)
+        tr.add(bell(midi(81), 3.0, 0.35), 21.0); tr.add(bell(midi(86), 3.0, 0.25), 21.15)
+        tr.add(noise_band(2.0, 2000, 8000, 0.04) * np.linspace(0, 1, int(2 * SR)), 21.0)
+
+    # ======================================================== THE KEEPER'S SILENCE
+    L = 92.0
+    tr = Track(L); intro(tr)
+    pad(tr, [CH_DM, CH_DM], 23.0, 3.0, 0.06)
+    for k in range(4): tr.add(drum(0.4, 70, 40, 0.16, 0.0), 23.5 + k * 1.5)
+    tr.add(clink(1600, 0.35), 29.5); tr.add(clink(900, 0.45), 30.8)           # the mask slips, and lands
+    place_melody(tr, EDA_FIRST, 32.0, 58, lambda f, d: strings(f, d * 60 / 58 + 0.4, 0.10, 0.3, 0.8, 5), transpose=-12)
+    for i in range(8): tr.add(drum(0.5, 80, 40, 0.12 + i * 0.03, 0.1), 38.0 + i * 1.0)
+    pad(tr, [CH_BB, CH_C, CH_DM], 38.0, 2.7, 0.06, 'choir')
+    # 46: he steps into the Bell — the white
+    tr.add(bell(midi(26), 12, 1.5), 46.0); tr.add(bell(midi(38), 10, 0.8), 46.0)
+    tr.add(drum(1.8, 55, 22, 0.9, 0.4), 46.0)
+    for n in [50, 57, 62, 66, 69]: tr.add(choir(midi(n), 8.0, 0.09, 'a', 4, 0.1, 4.0), 46.0)
+    for n in [74, 78, 81]: tr.add(choir(midi(n), 8.0, 0.05, 'o', 2, 2.0, 3.0), 49.0)
+    # 57: dawn on the Parish steps; the girl hums a tune she does not know she knows
+    tr.add(wind(35.0, 0.02), 57.0)
+    pad(tr, [CH_F, CH_C, CH_BB, CH_F], 58.0, 3.5, 0.05)
+    place_melody(tr, EDA, 61.0, 62, lambda f, d: musicbox(f, 2.4, 0.34))
+    # 72: the Bell rings — with a different voice (G, not D)
+    tr.add(bell(midi(31), 12, 1.2), 72.0); tr.add(bell(midi(43), 9, 0.6), 72.0); tr.add(bell(midi(74), 6, 0.3), 72.05)
+    pad(tr, [CH_G, CH_D], 73.0, 5.5, 0.06)
+    # 84: title
+    for n in CH_D: tr.add(choir(midi(n), 8.0, 0.07, 'o', 3, 1.0, 3.5), 84.0)
+    tr.add(bell(midi(38), 9, 0.7), 84.0)
+    save('music/ending_keeper', tr.render(loop=False, rev=(3.8, 0.45)))
+
+    # ======================================================== THE UNSUNG DAWN
+    tr = Track(L); intro(tr)
+    for n in [74, 75, 81]: tr.add(strings(midi(n), 4.5, 0.05, 0.8, 1.0, 10), 23.0)     # her tears: a high, unresolved cluster
+    for k in range(10): tr.add(drum(0.35, 90, 40, 0.12 + k * 0.05, 0.15), 27.0 + k * (0.55 - k * 0.025))
+    for k in range(24): tr.add(strings(midi(38), 0.22, 0.10, 0.02, 0.1, 6), 27.0 + k * 0.2)
+    # 32: the strike — the Bell breaks
+    tr.add(drum(2.2, 60, 20, 1.2, 1.0), 32.0)
+    tr.add(noise_band(3.0, 300, 9000, 0.9) * np.exp(-t(3.0) * 1.6), 32.0)
+    for f in [midi(26), midi(26) * 1.13, midi(38) * 1.41, midi(50) * 0.94, midi(62) * 1.07, midi(74) * 1.33]:
+        tr.add(bell(f, 9.0, 0.7), 32.0 + random.random() * 0.06)
+    tr.add(rev_bell(midi(62), 4.0, 0.5), 34.0)
+    for n in [50, 51, 57]: tr.add(choir(midi(n), 6.0, 0.06, 'u', 4, 1.0, 3.0), 33.0)
+    # 38: her voice goes out like a candle — the phrase stops before it ends
+    voice = Track(9.0)
+    place_melody(voice, EDA_FIRST[:6], 0.0, 54, lambda f, d: choir(f, d * 60 / 54 + 0.25, 0.18, 'a', 1, 0.1, 0.5))
+    v = voice.buf[:int(8.0 * SR)] * np.linspace(1.0, 0.0, int(8.0 * SR)) ** 1.5
+    tr.add(lowpass(v, 2400), 38.0)
+    tr.add(wind(11.0, 0.03), 46.0)
+    tr.add(strings(midi(38), 10.0, 0.05, 3.0, 4.0, 3), 47.0)
+    # 57: the city on its knees — thirty years of grief at once
+    pad(tr, [CH_DM, CH_BB, CH_GM, CH_A], 57.0, 3.3, 0.07)
+    for n in [57, 60, 62, 65]: tr.add(choir(midi(n), 12.0, 0.04, 'u', 5, 2.0, 3.0), 57.5)
+    for k in range(8): tr.add(bell(midi(74 + [0, 3, 5, 7, 5, 3, 0, -2][k]), 2.2, 0.22), 64.0 + k * 0.8)     # sixty-two names
+    # 70: the candle goes out
+    tr.add(strings(midi(50), 6.0, 0.05, 1.0, 3.0, 3), 70.0)
+    # 76: forty days later — the city sings again, a new hymn in F
+    pad(tr, [CH_F, CH_C, CH_BB, CH_F], 76.0, 2.0, 0.08, 'choir')
+    # 81: every song but one — that one, Ilyan kept
+    place_melody(tr, EDA_FIRST[:5], 81.0, 58, lambda f, d: musicbox(f, 2.4, 0.34))
+    for n in CH_F: tr.add(choir(midi(n), 8.0, 0.06, 'o', 3, 1.0, 3.5), 84.0)
+    tr.add(bell(midi(41), 9, 0.6), 84.0)
+    save('music/ending_unsung', tr.render(loop=False, rev=(3.8, 0.45)))
+
+    # ======================================================== LULLABY
+    tr = Track(L); intro(tr)
+    tr.add(clink(2200, 0.3), 23.5)                                  # the lid of the music box
+    place_melody(tr, EDA_FIRST, 24.0, 54, lambda f, d: musicbox(f * 0.985, 2.4, 0.38))   # he hums flat
+    place_melody(tr, EDA_FIRST, 24.5, 54, lambda f, d: choir(f * 0.985, d * 60 / 54 + 0.2, 0.06, 'u', 1, 0.2, 0.6), transpose=-12)
+    # 33: she remembers — she sings the high part
+    place_melody(tr, EDA[8:], 33.0, 56, lambda f, d: choir(f, d * 60 / 56 + 0.3, 0.17, 'a', 1, 0.1, 0.6), transpose=12)
+    place_melody(tr, EDA[8:], 33.0, 56, lambda f, d: musicbox(f * 0.985, 2.4, 0.22))
+    pad(tr, [CH_DM, CH_BB, CH_F, CH_C], 33.0, 2.0, 0.05)
+    # 40: the Bell turns — it gives back: reversed bells, names rising like small lights
+    pad(tr, [CH_BB, CH_F, CH_C, CH_DM, CH_BB], 40.0, 2.0, 0.07)
+    for k in range(5): tr.add(rev_bell(midi([62, 69, 74, 65, 70][k]), 2.5, 0.4), 39.5 + k * 2.0)
+    for k in range(12): tr.add(musicbox(midi([74, 77, 79, 81, 84, 86][k % 6]), 1.6, 0.12), 41.0 + k * 0.7)
+    # 50: their hands meet — D major
+    pad(tr, [CH_G, CH_D], 50.0, 3.5, 0.08, 'choir')
+    tr.add(bell(midi(74), 4, 0.4), 54.0); tr.add(bell(midi(81), 4, 0.3), 54.1)
+    # 57: the Belfry roof at dawn — a duet
+    tr.add(wind(35.0, 0.018), 57.0)
+    pad(tr, [CH_D, CH_G, CH_BBM, CH_D, CH_G, CH_A, CH_D], 58.0, 3.6, 0.05)
+    place_melody(tr, EDA, 60.0, 60, lambda f, d: musicbox(f * 0.99, 2.4, 0.28))
+    place_melody(tr, EDA, 60.0, 60, lambda f, d: choir(f, d + 0.3, 0.13, 'a', 1, 0.1, 0.6), transpose=12)
+    tr.add(bell(midi(38), 10, 0.6), 66.0)
+    place_melody(tr, EDA[8:], 76.0, 60, lambda f, d: choir(f, d + 0.3, 0.10, 'a', 1, 0.1, 0.6), transpose=12)
+    for n in CH_D: tr.add(choir(midi(n), 8.0, 0.07, 'o', 3, 1.0, 3.5), 84.0)
+    tr.add(bell(midi(50), 9, 0.6), 84.0)
+    save('music/ending_lullaby', tr.render(loop=False, rev=(3.8, 0.45)))
+
 if __name__ == '__main__':
     import sys
     if 'sfx' in sys.argv or len(sys.argv) == 1: sfx(); print('sfx done')
     if 'music' in sys.argv or len(sys.argv) == 1: music(); print('music done')
     if 'prologue' in sys.argv or len(sys.argv) == 1: prologue(); print('prologue done')
     if 'v4' in sys.argv or len(sys.argv) == 1: v4(); print('v4 done')
+    if 'v41' in sys.argv or len(sys.argv) == 1: v41(); print('v41 done')

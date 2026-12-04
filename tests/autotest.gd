@@ -21,7 +21,7 @@ func _start() -> void:
 			choice_index = ["keeper", "unsung", "lullaby"].find(a.substr(7))
 	await _run()
 	print("==== AUTOTEST DONE: %d passed, %d failed ====" % [passes, fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	Game.quit_game(1 if fails > 0 else 0)
 
 func check(cond: bool, what: String) -> void:
 	if cond:

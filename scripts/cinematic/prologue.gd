@@ -275,13 +275,17 @@ func _run() -> void:
 		create_tween().tween_property(a, "position:x", a.position.x + f[2] * 15.0, 15.0)
 	actor("townsfolk", "elder_stand", Vector2(vs.x * 0.62, vs.y - 30))
 	await at(1.5)
+	if _skipped: return
 	fade_to(0.0, 3.0)
 	pan(Vector2(-70, 0), 13.0)
 	create_tween().tween_property(mid, "position:x", mid.position.x - 50, 13.0)
 	await at(4.0)
+	if _skipped: return
 	say("Orvela, before the Silence.", 3.5)
 	await at(T_S2 - 1.0)
+	if _skipped: return
 	await fade_to(1.0, 0.9)
+	if _skipped: return
 	# ---------- S2: the Great Silence
 	clear_stage()
 	set_tint(Color(0.6, 0.66, 0.82), 0.01)
@@ -299,9 +303,12 @@ func _run() -> void:
 	fade_to(0.0, 1.0)
 	pan(Vector2(-vs.x * 0.04, -vs.y * 0.04), 12.0, 1.08)
 	await at(T_S2 + 1.5)
+	if _skipped: return
 	say("Then the Great Silence came. Every house lost someone.", 5.0)
 	await at(T_S3 - 0.9)
+	if _skipped: return
 	await fade_to(1.0, 0.8)
+	if _skipped: return
 	# ---------- S3: the Mourning Bell
 	clear_stage()
 	set_tint(Color(0.85, 0.82, 0.86), 0.01)
@@ -327,6 +334,7 @@ func _run() -> void:
 	fade_to(0.0, 1.0)
 	create_tween().tween_property(bell, "position:y", vs.y * 0.36, T_RING - T_S3 - 1.0).set_trans(Tween.TRANS_SINE)
 	await at(T_S3 + 1.5)
+	if _skipped: return
 	say("So we built a bell, to carry our grief away.", 5.0)
 	while now() < T_RING and not _skipped:
 		ropes.points = PackedVector2Array([Vector2(vs.x * 0.1, vs.y - 40), bell.position + Vector2(-40, -50), Vector2(vs.x * 0.5, -20), bell.position + Vector2(40, -50), Vector2(vs.x * 0.9, vs.y - 40)])
@@ -343,6 +351,7 @@ func _run() -> void:
 	shake(4.0, 1.2)
 	ropes.visible = false
 	await at(T_RING + 1.0)
+	if _skipped: return
 	# colour drains out of the world; the grieving stop grieving
 	set_tint(Color(0.62, 0.62, 0.66), 2.5)
 	for w in workers:
@@ -350,14 +359,18 @@ func _run() -> void:
 	var mother := actor("townsfolk", "woman_stand", Vector2(vs.x * 0.42, vs.y - 30), false, 4)
 	var child := actor("townsfolk", "child_reach", Vector2(vs.x * 0.36, vs.y - 30), false, 4)
 	await at(T_RING + 2.4)
+	if _skipped: return
 	mother.play("woman_blank")
 	Sprites.flip_offset(mother, "townsfolk", true)
 	create_tween().tween_property(mother, "position:x", mother.position.x + 60, 3.5)
 	say("It worked. We forgot what we had lost.", 2.0)
 	await at(T_RING + 4.8)
+	if _skipped: return
 	say("Then, whom.", 1.2)
 	await at(T_S4 - 0.6)
+	if _skipped: return
 	await fade_to(1.0, 0.6)
+	if _skipped: return
 	# ---------- S4: Ilyan and Eda
 	clear_stage()
 	set_tint(Color(1.06, 0.95, 0.84), 0.01)
@@ -377,13 +390,17 @@ func _run() -> void:
 	fade_to(0.0, 1.4)
 	pan(Vector2(-vs.x * 0.06, -vs.y * 0.08), 18.0, 1.15)
 	await at(T_S4 + 3.0)
+	if _skipped: return
 	say("Eda:  \"It's the song for when the rain is too loud.\"", 3.5)
 	await at(T_S4 + 9.0)
+	if _skipped: return
 	say("\"I hum it, and you hum it back.\"", 3.0)
 	await at(T_S4 + 12.5)
+	if _skipped: return
 	eda.play("eda_give")
 	boy.play("ilyan_reach")
 	await at(T_S4 + 14.0)
+	if _skipped: return
 	boy.play("ilyan_hold")
 	eda.play("eda_hum")
 	Audio.sfx("pickup", 0.0, -10.0)
@@ -392,6 +409,7 @@ func _run() -> void:
 	say("\"Keep it. Then you'll always have the song.\"", 3.5)
 	# ---------- S5: the last memory
 	await at(T_S5)
+	if _skipped: return
 	Audio.sfx("great_bell", 0.0, -8.0)
 	wave(Vector2(vs.x * 1.2, vs.y * 0.3), Color(0.8, 0.85, 1.0))
 	set_tint(Color(0.55, 0.58, 0.68), 4.0)
@@ -403,12 +421,16 @@ func _run() -> void:
 		tw.tween_property(eda, "modulate:a", 0.9 * (1.0 - i / 12.0), 0.25)
 	tw.tween_property(eda, "modulate:a", 0.0, 0.6)
 	await at(T_S5 + 3.0)
+	if _skipped: return
 	boy.play("ilyan_reach")
 	await at(T_S5 + 7.0)
+	if _skipped: return
 	boy.play("ilyan_hold")
 	say("Only the song remained.", 3.5)
 	await at(T_END - 1.2)
+	if _skipped: return
 	await fade_to(1.0, 1.2)
+	if _skipped: return
 	_finish()
 
 func _skip() -> void:

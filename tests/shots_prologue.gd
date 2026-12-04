@@ -12,7 +12,7 @@ func _start() -> void:
 		if a.begins_with("out="): out = a.substr(4)
 	DirAccess.make_dir_recursive_absolute(out)
 	await _run()
-	get_tree().quit()
+	Game.quit_game()
 
 func f(n: int) -> void:
 	for i in n: await get_tree().process_frame
