@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 	state_t += delta
 	_contact_cd = max(0.0, _contact_cd - delta)
 	if _flash > 0:
-		_flash = max(0.0, _flash - delta * 6.0)
+		_flash = max(0.0, _flash - delta * 9.0)
 		_mat.set_shader_parameter("flash", _flash)
 		_mat.set_shader_parameter("flash_color", _flash_col)
 	if dead:
@@ -188,7 +188,22 @@ func take_hit(info: Dictionary) -> String:
 	Audio.sfx("enemy_hurt", 0.15, -6.0)
 	var hp_pos := global_position + Vector2(0, -hurt_size.y * 0.6)
 	Fx.spawn("hit", hp_pos, randf() < 0.5, randf() * TAU)
-	Fx.burst(hp_pos, blood_color(), 6, 90, 0.4, 260)
+	# 4.2: the body reacts: a squash punch and a small shove away from the blade, motes thrown the same way
+	var away := 1.0
+	var src = info.get("source")
+	if src is Node2D and is_instance_valid(src):
+		away = signf(global_position.x - (src as Node2D).global_position.x)
+		if away == 0.0: away = 1.0
+	Fx.burst(hp_pos, blood_color(), 7, 110, 0.4, 260, 50.0, Vector2(away, -0.6))
+	if sprite:
+		var heavy_hit: bool = info.get("heavy", false)
+		var big := poise >= 999   # guardians only shudder; they do not get shoved
+		var amp := 0.25 if big else 1.0
+		sprite.scale = Vector2.ONE + (Vector2(-0.2, 0.14) if heavy_hit else Vector2(-0.12, 0.08)) * amp
+		sprite.position.x = away * (3.0 if heavy_hit else 1.5) * amp
+		var tw := create_tween()
+		tw.tween_property(sprite, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sprite, "position:x", 0.0, 0.12)
 	on_damaged(info)
 	if hp <= 0:
 		die(info)

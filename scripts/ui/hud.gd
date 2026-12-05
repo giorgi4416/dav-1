@@ -63,6 +63,14 @@ func region_card(numeral: String, title: String) -> void:
 	_card_text = [numeral, tr(title)]
 	_card.a = 4.0
 
+## A cinematic title card owns the screen: clear anything that would print underneath it.
+func clear_overlays() -> void:
+	_toasts.clear()
+	_card.a = 0.0
+	_hint_t = 0.0
+	if draw:
+		draw.queue_redraw()
+
 func room_name(_n: String) -> void:
 	pass
 

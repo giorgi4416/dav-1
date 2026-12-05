@@ -129,3 +129,97 @@ func afterimage(src: AnimatedSprite2D, color := Color(0.5, 0.9, 0.9, 0.5), time 
 	var t := s.create_tween()
 	t.tween_property(s, "modulate:a", 0.0, time)
 	t.tween_callback(s.queue_free)
+
+# ---------------------------------------------------------------- 4.2: weapon trails & directional sparks
+## A blade trail that sweeps along an arc and then fades: bright leading edge, translucent tail.
+## Angles are for a pilgrim facing right (0 = forward, negative = up); they are mirrored for facing left.
+class ArcTrail extends Node2D:
+	var a0 := 0.0
+	var a1 := 0.0
+	var r_in := 8.0
+	var r_out := 20.0
+	var col := Color.WHITE
+	var sweep := 0.08
+	var fade := 0.16
+	var mirror := false
+	var line_len := 0.0      # > 0: a straight thrust streak instead of an arc
+	var t := 0.0
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+	func _process(d: float) -> void:
+		t += d
+		if t > sweep + fade:
+			queue_free()
+			return
+		queue_redraw()
+	func _ang(a: float) -> float:
+		return PI - a if mirror else a
+	func _draw() -> void:
+		var head: float = clamp(t / sweep, 0.0, 1.0)
+		var life: float = 1.0 - clamp((t - sweep) / fade, 0.0, 1.0)
+		if line_len > 0.0:
+			var L := line_len * head
+			var dir := -1.0 if mirror else 1.0
+			var pts := PackedVector2Array([Vector2(0, -1.5), Vector2(L * dir, -0.5), Vector2(L * dir, 0.5), Vector2(0, 1.5)])
+			var cs := PackedColorArray([Color(col, 0.0), Color(col, life), Color(col, life), Color(col, 0.0)])
+			draw_polygon(pts, cs)
+			draw_line(Vector2(L * dir * 0.3, 0), Vector2(L * dir, 0), Color(1, 1, 1, life), 1.0)
+			return
+		var n := 14
+		var tail_start := 0.0
+		var outer := PackedVector2Array()
+		var inner := PackedVector2Array()
+		var cols_o := PackedColorArray()
+		var cols_i := PackedColorArray()
+		for i in n + 1:
+			var f: float = tail_start + (head - tail_start) * float(i) / n
+			var a: float = _ang(lerp(a0, a1, f))
+			var k := float(i) / n
+			# the band is thin at the tail and full at the head
+			var ro: float = lerp(r_in + (r_out - r_in) * 0.5, r_out, k)
+			outer.append(Vector2(cos(a), sin(a)) * ro)
+			inner.append(Vector2(cos(a), sin(a)) * r_in)
+			cols_o.append(Color(col, (0.15 + 0.85 * k) * life))
+			cols_i.append(Color(col, 0.05 * life))
+		for i in n:
+			var quad := PackedVector2Array([inner[i], outer[i], outer[i + 1], inner[i + 1]])
+			var qc := PackedColorArray([cols_i[i], cols_o[i], cols_o[i + 1], cols_i[i + 1]])
+			draw_polygon(quad, qc)
+		# the cutting edge: a crisp bright line along the outer rim near the head
+		for i in range(max(0, n - 5), n):
+			draw_line(outer[i], outer[i + 1], Color(1, 1, 1, life * 0.9), 1.0)
+
+func arc_trail(parent_pos: Vector2, facing: int, a0_deg: float, a1_deg: float, r_in: float, r_out: float, color: Color, sweep := 0.08, fade := 0.16) -> void:
+	var layer := _layer()
+	if layer == null:
+		return
+	var tr := ArcTrail.new()
+	tr.position = parent_pos
+	tr.a0 = deg_to_rad(a0_deg)
+	tr.a1 = deg_to_rad(a1_deg)
+	tr.r_in = r_in
+	tr.r_out = r_out
+	tr.col = color
+	tr.sweep = sweep
+	tr.fade = fade
+	tr.mirror = facing < 0
+	layer.add_child(tr)
+
+func thrust_trail(pos: Vector2, facing: int, length: float, color: Color) -> void:
+	var layer := _layer()
+	if layer == null:
+		return
+	var tr := ArcTrail.new()
+	tr.position = pos
+	tr.line_len = length
+	tr.col = color
+	tr.sweep = 0.05
+	tr.fade = 0.2
+	tr.mirror = facing < 0
+	layer.add_child(tr)
+
+## Sparks thrown away from the blade along the swing direction (not a uniform puff).
+func sparks(pos: Vector2, dir: Vector2, color: Color, amount := 8, speed := 170.0) -> void:
+	burst(pos, color, amount, speed, 0.28, 320.0, 28.0, dir.normalized())

@@ -168,6 +168,8 @@ func show_caption(text: String, t := 3.0) -> void:
 	await tw.finished
 
 func show_card(title: String, sub: String, t := 2.5) -> void:
+	if W and is_instance_valid(W) and W.hud:
+		W.hud.clear_overlays()
 	card_title.text = tr(title)
 	card_sub.text = tr(sub)
 	card_title.add_theme_font_size_override("font_size", UiTheme.fs(20) if UiTheme.font().get_string_size(tr(title), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.fs(20)).x < root.size.x - 40 else UiTheme.fs(10))
@@ -396,7 +398,16 @@ func boss_intro(boss) -> void:
 	var data: Dictionary = Story.BOSSES[boss.boss_id]
 	var first := not Game.seen("intro_" + boss.boss_id)
 	begin(true, true, not first)
+	W.hud.clear_overlays()
 	vignette(0.85, 1.2)
+	var sig: Color = boss.signature() if boss.has_method("signature") else Color(1, 0.9, 0.75)
+	if first:
+		# establish the arena first: a slow look across the room before finding its guardian
+		var mid := Vector2(W.room_size.x * 0.5, boss.global_position.y - 50)
+		await cam_to(mid, 1.3)
+		if not _alive(boss): return
+		await wait(0.5)
+		if not _alive(boss): return
 	await cam_to(boss.global_position + Vector2(0, -40), 1.4 if first else 1.0)
 	if not _alive(boss): return
 	Fx.burst(boss.global_position + Vector2(0, -30), Color(0.9, 0.85, 0.7), 16, 50, 1.4, -20)
@@ -406,7 +417,14 @@ func boss_intro(boss) -> void:
 	if not _alive(boss): return
 	Audio.sfx("roar")
 	Fx.shake(3, 0.6)
-	Fx.flash(Color(1, 0.9, 0.75, 0.35), 0.6)
+	# the awakening: the guardian's own light floods the arena, dust shakes loose from the vault
+	Fx.flash(Color(sig.r, sig.g, sig.b, 0.35), 0.7)
+	var core: Vector2 = boss.global_position + Vector2(0, -36)
+	Fx.impact(core, 3.2, true)
+	Fx.impact(core, 2.0, false)
+	Fx.burst(core, sig, 26, 140, 1.0, 40)
+	for k in 10:
+		Fx.burst(Vector2(randf_range(30, W.room_size.x - 30), randf_range(10, 40)), Color(0.6, 0.56, 0.54, 0.8), 3, 15, 1.4, 160)
 	if not _skipped:
 		await show_card(data.title, data.sub, 1.0)
 	Game.mark_seen("intro_" + boss.boss_id)

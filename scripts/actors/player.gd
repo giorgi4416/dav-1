@@ -363,6 +363,11 @@ func _do_attack(name: String) -> void:
 	_attack_queued = false
 	_play(name, true)
 	Audio.sfx(a.sfx, 0.08)
+	# anticipation: the body gathers before the blade moves (strongest on the big blows)
+	if name in ["attack3", "heavy", "riposte"]:
+		_squash(0.86, 1.1)
+	else:
+		_squash(0.94, 1.04)
 	if a.lunge > 0 and is_on_floor():
 		velocity.x = facing * a.lunge
 	if name == "air_attack" and velocity.y > 0:
@@ -377,19 +382,49 @@ func _do_attack(name: String) -> void:
 		else:
 			box.free())
 
-## The blade's arc: a crisp crescent following the swing (gold for heavy blows and ripostes).
+## 4.2: every blow has its own trail shape, colour and timing, drawn along the arc the frames swing through:
+##   [center offset, start deg, end deg, inner r, outer r, colour, sweep s]
+const TRAILS := {
+	"attack1": [Vector2(2, -18), -150.0, 35.0, 9.0, 22.0, Color(0.8, 0.9, 1.0, 0.9), 0.07],
+	"attack2": [Vector2(4, -16), 70.0, -85.0, 9.0, 21.0, Color(0.62, 0.82, 1.0, 0.9), 0.07],
+	"attack3": [Vector2(2, -20), -175.0, 55.0, 11.0, 29.0, Color(1.0, 0.94, 0.78, 1.0), 0.1],
+	"air_attack": [Vector2(0, -16), -100.0, 250.0, 8.0, 22.0, Color(0.7, 0.95, 1.0, 0.85), 0.12],
+	"up_attack": [Vector2(0, -22), 25.0, -205.0, 8.0, 21.0, Color(0.82, 0.92, 1.0, 0.9), 0.08],
+	"heavy": [Vector2(2, -18), -165.0, 45.0, 12.0, 34.0, Color(1.0, 0.78, 0.36, 1.0), 0.09],
+}
+const HITSTOP := {"attack1": 0.04, "attack2": 0.045, "attack3": 0.07, "air_attack": 0.045, "up_attack": 0.045, "heavy": 0.095, "riposte": 0.13}
+
 func _slash_fx(name: String, a: Dictionary) -> void:
-	var heavy: bool = a.get("heavy", false)
-	var anim := "slash_gold" if heavy else "slash"
-	var c: Vector2 = a.c
-	var pos := global_position + Vector2(facing * (c.x - 10.0), c.y)
-	var rot := 0.0
-	if name == "up_attack":
-		pos = global_position + Vector2(facing * 2.0, -22.0)
-		rot = -PI / 2.0 * facing
-	var s := Fx.spawn_from("vfx4", anim, pos, facing < 0, rot, 1.25 if heavy else 1.0, true)
-	if s:
-		s.modulate.a = 0.85
+	if name == "riposte":
+		# a straight crimson-gold thrust, the one blow that is not an arc
+		Fx.thrust_trail(global_position + Vector2(facing * 4.0, -17.0), facing, 50.0, Color(1.0, 0.45, 0.32))
+		Fx.thrust_trail(global_position + Vector2(facing * 4.0, -15.0), facing, 38.0, Color(1.0, 0.85, 0.5))
+		_squash(1.18, 0.86)
+		return
+	var tr: Array = TRAILS.get(name, [])
+	if tr.is_empty():
+		return
+	var c: Vector2 = tr[0]
+	Fx.arc_trail(global_position + Vector2(c.x * facing, c.y), facing, tr[1], tr[2], tr[3], tr[4], tr[5], tr[6], 0.16 if name != "heavy" else 0.24)
+	match name:
+		"attack3":
+			_squash(1.14, 0.88)
+			# the finisher bites into the ground in front of the pilgrim
+			if is_on_floor():
+				var gp := global_position + Vector2(facing * 26.0, -1.0)
+				get_tree().create_timer(0.06, false).timeout.connect(func():
+					Fx.burst(gp, Color(0.72, 0.68, 0.66, 0.8), 8, 70, 0.45, 260, 40, Vector2(facing, -1.2)))
+		"heavy":
+			_squash(1.2, 0.84)
+			Fx.arc_trail(global_position + Vector2(c.x * facing, c.y), facing, tr[1] + 10.0, tr[2] - 5.0, 6.0, 16.0, Color(1, 1, 0.9, 0.8), tr[6] * 0.9, 0.12)
+			if is_on_floor():
+				# a low shockwave of dust and light running along the floor
+				for k in 3:
+					var gp2 := global_position + Vector2(facing * (18.0 + k * 12.0), -1.0)
+					get_tree().create_timer(0.03 * k, false).timeout.connect(func():
+						Fx.burst(gp2, Color(1.0, 0.82, 0.5, 0.9), 5, 60, 0.4, 200, 30, Vector2(0, -1)))
+		_:
+			_squash(1.07, 0.95)
 
 func _squash(sx: float, sy: float) -> void:
 	sprite.scale = Vector2(sx, sy)
@@ -405,11 +440,21 @@ func _on_hit_landed(target, result, a: Dictionary) -> void:
 		return
 	if target.is_in_group("enemy"):
 		gain_resonance(0.22 if not a.get("heavy", false) else 0.5)
-	Fx.hitstop(0.075 if a.get("heavy", false) else 0.045)
+	Fx.hitstop(HITSTOP.get(_attack_anim, 0.075 if a.get("heavy", false) else 0.045))
 	if is_instance_valid(target) and target is Node2D:
 		var tp: Vector2 = (target as Node2D).global_position + Vector2(-facing * 4.0, -16.0)
-		Fx.impact(tp, 1.3 if a.get("heavy", false) else 0.9, a.get("heavy", false))
-		Audio.sfx("impact", 0.12, -8.0)
+		var heavy: bool = a.get("heavy", false)
+		Fx.impact(tp, 1.3 if heavy else 0.9, heavy)
+		# sparks fly the way the blade was travelling
+		var tr: Array = TRAILS.get(_attack_anim, [])
+		var dir := Vector2(facing, -0.3)
+		if _attack_anim == "attack1": dir = Vector2(facing, 0.6)
+		elif _attack_anim == "attack2" or _attack_anim == "up_attack": dir = Vector2(facing * 0.4, -1.0)
+		var col: Color = tr[5] if not tr.is_empty() else Color(1.0, 0.5, 0.35)
+		Fx.sparks(tp, dir, col.lightened(0.3), 10 if heavy else 6, 220.0 if heavy else 160.0)
+		if _attack_anim == "riposte":
+			Fx.flash(Color(1, 0.5, 0.35, 0.25), 0.12)
+		Audio.sfx("impact", 0.12, -8.0 if not heavy else -4.0)
 	if a.has("shake"):
 		Fx.shake(a.shake, 0.18)
 	Game.haptic(18)

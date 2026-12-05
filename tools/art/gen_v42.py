@@ -945,6 +945,147 @@ def exterior_mid(R, d, rnd, meta):
         else:
             x += 1
 
+# ------------------------------------------------------------ guardian arenas (set pieces)
+def main_floor(R):
+    cx = R.W // 2
+    for y in range(1, R.H):
+        if R.solid(cx, y) and not R.solid(cx, y - 1):
+            return y
+    return R.H - 4
+
+def rose_window(d, cx, cy, r, glass, lead, rnd):
+    d.ellipse([cx - r - 4, cy - r - 4, cx + r + 4, cy + r + 4], fill=lead)
+    for ring in range(r, 0, -1):
+        k = ring / r
+        col = glass[int(k * 3.99) % 4]
+        d.ellipse([cx - ring, cy - ring, cx + ring, cy + ring], fill=shade_ramp(col, 0.55 + 0.45 * (1 - k)))
+    for k in range(12):
+        a = k * math.pi / 6
+        d.line([cx, cy, cx + math.cos(a) * r, cy + math.sin(a) * r], fill=lead, width=1)
+    for k in range(12):
+        a = k * math.pi / 6 + math.pi / 12
+        px, py = cx + math.cos(a) * r * 0.66, cy + math.sin(a) * r * 0.66
+        d.ellipse([px - r * 0.16, py - r * 0.16, px + r * 0.16, py + r * 0.16], outline=lead)
+    d.ellipse([cx - r * 0.25, cy - r * 0.25, cx + r * 0.25, cy + r * 0.25], outline=lead, width=2)
+
+def arena(R, img, d, rnd, meta):
+    pal = R.pal; wl = [C(x) for x in pal['wall']]; st = [C(x) for x in pal['st']]; m = [C(x) for x in pal['metal']]
+    Wp = R.W * 16; fy = main_floor(R) * 16; cx = Wp // 2
+    if R.id == 'abbess_sanctum':
+        # the altar wall of the Candle Abbess: a rose window over tiers of votive candles and runs of old wax
+        rose_window(d, cx, 54, 34, [C(x) for x in pal['glass']], wl[0], rnd)
+        meta['shafts'].append([cx, 70, 40, fy - 70])
+        for tier in range(4):
+            ty = fy - 20 - tier * 14
+            half = 120 - tier * 22
+            d.rectangle([cx - half, ty, cx + half, ty + 4], fill=shade_ramp(st[2], 0.9))
+            d.line([cx - half, ty, cx + half, ty], fill=st[3])
+            for x in range(cx - half + 4, cx + half - 2, 6):
+                if rnd.random() > 0.2:
+                    h = rnd.randint(3, 7)
+                    d.rectangle([x, ty - h, x + 1, ty - 1], fill=C('e8dcc0'))
+                    d.point([(x, ty - h - 1)], fill=C('ffcf7a'))
+                    if rnd.random() > 0.6:
+                        meta['lamps'].append((x, ty - h, 0.35))
+                    if rnd.random() > 0.7:
+                        d.line([x + 1, ty + 4, x + 1, ty + 4 + rnd.randint(2, 9)], fill=C('d8ccb0'))
+        for sx in (-1, 1):   # tall iron candle trees flanking the altar
+            bx = cx + sx * 160
+            d.rectangle([bx - 1, fy - 90, bx + 1, fy], fill=m[1])
+            for k in range(4):
+                yy = fy - 86 + k * 18
+                d.line([bx - 12, yy, bx + 12, yy], fill=m[1])
+                for x in (bx - 12, bx, bx + 12):
+                    d.rectangle([x, yy - 5, x + 1, yy - 1], fill=C('e8dcc0')); d.point([(x, yy - 6)], fill=C('ffcf7a'))
+                    meta['lamps'].append((x, yy - 6, 0.4))
+    elif R.id == 'glass_basin':
+        # Ondrel's basin: a cracked glass dome of daylight and shard chandeliers on chains
+        g = [C(x) for x in pal['glass']]
+        d.pieslice([cx - 150, -60, cx + 150, 120], 0, 180, fill=wl[0])
+        for k in range(9):
+            a0 = math.pi * k / 9; a1 = math.pi * (k + 1) / 9
+            pts = [(cx, 30)] + [(cx + math.cos(a) * 140, 30 + math.sin(a) * 82) for a in (a0, a1)]
+            d.polygon(pts, fill=shade_ramp(g[k % 4], 0.35 + 0.15 * (k % 2)))
+        for k in range(10):
+            a = math.pi * k / 9
+            d.line([cx, 30, cx + math.cos(a) * 140, 30 + math.sin(a) * 82], fill=wl[0], width=2)
+        for k in range(5):   # cracks
+            x0 = cx + rnd.randint(-120, 120); y0 = rnd.randint(40, 100)
+            for j in range(4):
+                x1, y1 = x0 + rnd.randint(-10, 10), y0 + rnd.randint(4, 10)
+                d.line([x0, y0, x1, y1], fill=g[2]); x0, y0 = x1, y1
+        meta['shafts'].append([cx, 100, 60, fy - 100])
+        for k in range(4):
+            hx = cx + (k - 1.5) * 110
+            d.line([hx, 0, hx, 70 + (k % 2) * 16], fill=m[1])
+            yy = 70 + (k % 2) * 16
+            for j in range(7):
+                sx_ = hx + (j - 3) * 4
+                d.polygon([(sx_ - 1, yy), (sx_ + 1, yy), (sx_, yy + rnd.randint(6, 14))], fill=g[2])
+    elif R.id == 'cantor_apse':
+        # the Cantor's apse: a wall of organ pipes and tiers of empty choir stalls
+        for k in range(34):
+            x = cx - 120 + k * 7
+            h = 60 + int(70 * math.sin(k / 33.0 * math.pi))
+            top = fy - 40 - h
+            d.rectangle([x, top, x + 4, fy - 40], fill=shade_ramp(m[0], 0.8))
+            d.line([x, top, x, fy - 40], fill=m[1])
+            d.polygon([(x, top), (x + 2, top - 3), (x + 4, top)], fill=m[0])
+            d.rectangle([x + 1, top + 6, x + 3, top + 8], fill=wl[0])
+        d.rectangle([cx - 126, fy - 40, cx + 126, fy - 30], fill=shade_ramp(st[2], 0.9))
+        for tier in range(3):
+            yy = fy - 8 - tier * 10
+            for sx in (-1, 1):
+                x0 = cx + sx * (140 + tier * 6); x1 = cx + sx * (230 - tier * 10)
+                d.rectangle([min(x0, x1), yy - 8, max(x0, x1), yy], fill=shade_ramp(C(pal['wood'][1]), 1.0))
+                for x in range(min(x0, x1), max(x0, x1), 9):
+                    d.line([x, yy - 12, x, yy], fill=C(pal['wood'][2]))
+    elif R.id == 'bell_heart':
+        # inside the Bell: bronze ribs curving up into the dark, rings of inscription on the shell
+        Hp = R.H * 16
+        for k in range(9):
+            r = 60 + k * 26
+            d.arc([cx - r, fy - r * 0.9, cx + r, fy + r * 0.9], 180, 360, fill=shade_ramp(m[0], 0.5 + 0.05 * (k % 3)), width=3)
+        for k in range(-6, 7):
+            x = cx + k * 70
+            d.line([x, fy, cx + k * 20, 0], fill=shade_ramp(m[1], 0.55), width=4)
+            d.line([x + 2, fy, cx + k * 20 + 2, 0], fill=shade_ramp(m[2], 0.35), width=1)
+        for k in range(160):
+            a = math.pi + math.pi * k / 159
+            r = 150
+            px, py = cx + math.cos(a) * r, fy - 10 + math.sin(a) * r * 0.9
+            if k % 3: d.point([(px, py)], fill=shade_ramp(m[3], 0.5))
+    if R.id == 'warden_garden':
+        # the Warden's garden: one colossal dead tree whose roots run under the whole arena
+        tx = cx
+        for k in range(10):
+            a = math.pi + math.pi * (k + 0.5) / 10
+            L = rnd.randint(80, 150)
+            x0, y0 = tx, fy
+            for j in range(8):
+                x1 = x0 + math.cos(a) * L / 8 + rnd.randint(-3, 3)
+                y1 = fy + 2 + rnd.randint(-2, 1)
+                d.line([x0, y0, x1, y1], fill=C(pal['wood'][1]), width=max(1, 4 - j // 2))
+                x0, y0 = x1, y1
+        for y in range(fy - 150, fy):
+            w = 14 + (fy - y) * 0.0 + (12 if y > fy - 14 else 0)
+            wob = math.sin(y * 0.08) * 3
+            d.line([tx - w / 2 + wob, y, tx + w / 2 + wob, y], fill=C('2a2024'))
+            d.point([(tx - w / 2 + wob, y)], fill=C('5a4648'))
+            d.point([(tx - w / 2 + wob + 1, y)], fill=C('4a3a3c'))
+        def br(px, py, a, L, w, k):
+            if k == 0 or L < 4: return
+            ex, ey = px + math.cos(a) * L, py + math.sin(a) * L
+            d.line([px, py, ex, ey], fill=C('2a2024'), width=max(1, int(w)))
+            for j in range(2):
+                br(ex, ey, a + rnd.uniform(-0.7, 0.7), L * rnd.uniform(0.65, 0.8), w * 0.7, k - 1)
+        for k in range(4):
+            br(tx, fy - 150, -math.pi / 2 + (k - 1.5) * 0.5, 40, 6, 6)
+        for sx in (-1, 1):   # broken stone gateposts at the garden's edges
+            gx = cx + sx * 260
+            d.rectangle([gx - 8, fy - 64, gx + 8, fy], fill=C(pal['mid'][1]))
+            d.rectangle([gx - 10, fy - 70, gx + 10, fy - 64], fill=C(pal['mid'][2]))
+
 def build_room(r):
     R = Room(r)
     rnd = R.rnd
@@ -962,6 +1103,7 @@ def build_room(r):
         arch = Image.fromarray(tiled.astype(np.uint8), 'RGBA')
         d = ImageDraw.Draw(arch)
         interior_arch(R, arch, d, rnd, meta)
+        arena(R, arch, d, rnd, meta)
         arr = np.array(arch, np.float32)
         arr = ao_and_light(R, arr, meta)
         mask = np.zeros((R.H, R.W), np.float32)
@@ -973,6 +1115,8 @@ def build_room(r):
         back = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
     d = ImageDraw.Draw(back)
     if not R.interior:
+        if R.id == 'warden_garden':
+            arena(R, back, d, rnd, meta)
         exterior_mid(R, d, rnd, meta)
     log = supports(R, d, rnd)
     front = Image.new('RGBA', (Wp, Hp), (0, 0, 0, 0))
