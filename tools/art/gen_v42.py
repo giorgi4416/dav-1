@@ -1438,6 +1438,290 @@ def build_fg():
         save_img(im, 'v42/fg_%s.png' % region)
     print('fg ok')
 
+# ================================================================== FINALE CLOSE-UPS & DAWN (4.2 redraws)
+def eda_face42(frame):
+    """Eda grown, inside the Bell, 160x120 (same frames as 4.1): 0 eyes closed singing · 1 opening · 2 tears ·
+    3 a small smile · 4 singing the high part · 5 dissolving. Hair now falls and frames her face; only the
+    ends lift in the Bell's current."""
+    import gen_v41 as V
+    SK, HR, SP = V.SKIN, V.EDA_HAIR, V.SPEC
+    c = Canvas(160, 120)
+    cx, cy = 80, 58
+    # back hair: one mass behind the head, falling past the shoulders, the ends drifting up to the right
+    back = [(52, 46), (56, 30), (70, 21), (90, 20), (106, 27), (115, 42), (118, 60), (121, 78), (128, 92), (140, 101),
+            (152, 104), (147, 110), (134, 110), (124, 104), (120, 119), (44, 119), (42, 110), (33, 113), (29, 108),
+            (39, 100), (45, 86), (48, 66)]
+    c.poly(back, HR[1])
+    rnd = random.Random(12)
+    sc = Canvas(160, 120)
+    for k in range(22):          # strands following the fall of the hair
+        t = k / 21.0
+        x0 = 58 + t * 50; y0 = 24 + abs(t - 0.5) * 8
+        ex = 36 + t * 112 + (12 if t > 0.6 else 0); ey = 118 - (14 if t > 0.75 else 0) - (t - 0.75) * 40 * (t > 0.75)
+        mx = (x0 + ex) / 2 + (6 if t > 0.5 else -6); my = (y0 + ey) / 2
+        prev = (x0, y0)
+        for j in range(1, 13):
+            q = j / 12.0
+            x = (1 - q) ** 2 * x0 + 2 * (1 - q) * q * mx + q * q * ex
+            y = (1 - q) ** 2 * y0 + 2 * (1 - q) * q * my + q * q * ey
+            sc.line(prev[0], prev[1], x, y, HR[0] if k % 2 else HR[2])
+            prev = (x, y)
+    for y in range(120):
+        for x in range(160):
+            q = sc.get(x, y)
+            if q[3] and c.get(x, y) == HR[1]:
+                c.px(x, y, q)
+    # dress of light and the neck
+    c.poly([(36, 120), (58, 100), (102, 100), (126, 120)], SP[1])
+    c.poly([(56, 120), (68, 104), (94, 104), (106, 120)], SP[2])
+    c.poly([(70, 82), (90, 82), (92, 104), (68, 104)], SK[1])
+    c.poly([(70, 84), (84, 84), (82, 100), (70, 100)], SK[2])
+    # face, three-quarter to the left: a long oval with a narrower chin
+    c.ellipse(cx, cy - 2, 21, 26, SK[2])
+    c.poly([(cx - 17, cy + 6), (cx + 18, cy + 4), (cx + 8, cy + 25), (cx - 3, cy + 29), (cx - 11, cy + 22)], SK[2])
+    # shadow side (light comes from the Bell, up-left): a narrow soft core down the right cheek
+    c.poly([(cx + 15, cy - 16), (cx + 21, cy - 6), (cx + 19, cy + 6), (cx + 9, cy + 24), (cx + 11, cy + 10), (cx + 14, cy - 2)], SK[1])
+    for y in range(cy - 16, cy + 22):
+        for x in range(cx + 10, cx + 15):
+            if dither_ok(x, y, 0.45) and c.get(x, y) == SK[2]:
+                c.px(x, y, SK[1])
+    # forehead and cheekbone light
+    for y in range(cy - 20, cy + 12):
+        for x in range(cx - 16, cx + 2):
+            dd = math.hypot((x - (cx - 7)) / 9.0, (y - (cy - 12)) / 6.0)
+            dd2 = math.hypot((x - (cx - 12)) / 4.0, (y - (cy + 6)) / 3.0)
+            if c.get(x, y) == SK[2] and (dither_ok(x, y, max(0.0, 0.7 - dd * 0.7)) or dither_ok(x, y, max(0.0, 0.6 - dd2 * 0.6))):
+                c.px(x, y, SK[3])
+    for y in range(cy + 9, cy + 15):
+        for x in range(cx - 16, cx - 8):
+            if c.get(x, y) == SK[2] and dither_ok(x, y, 0.4):
+                c.px(x, y, H('d99080'))
+    # nose, lips, chin
+    c.line(cx - 4, cy - 2, cx - 7, cy + 9, SK[1])
+    c.px(cx - 8, cy + 10, SK[0]); c.px(cx - 5, cy + 11, SK[1]); c.line(cx - 6, cy + 10, cx - 3, cy + 11, SK[1])
+    c.line(cx - 7, cy + 15, cx + 1, cy + 15, SK[1])
+    c.line(cx - 3, cy + 26, cx + 4, cy + 25, SK[1])
+    # front hair: a parted fringe and a curtain down each side of the face
+    c.poly([(56, 46), (60, 30), (74, 22), (92, 22), (104, 30), (106, 42), (99, 38), (94, 31), (86, 36), (80, 30), (72, 37),
+            (66, 33), (61, 44), (58, 60), (57, 78), (60, 92), (52, 94), (49, 70)], HR[2])
+    c.poly([(104, 30), (108, 44), (106, 62), (104, 80), (110, 94), (114, 80), (112, 56), (110, 36)], HR[2])
+    for k in range(6):
+        c.line(62 + k * 7, 26 + abs(k - 2.5), 60 + k * 7 - (k < 3) * 2, 38 + k % 2 * 2, HR[3])
+    c.line(58, 48, 57, 80, HR[3]); c.line(60, 52, 59, 74, HR[1])
+    c.line(108, 46, 107, 78, HR[1])
+    # eyes and brows
+    ex = [(cx - 11, cy - 2), (cx + 7, cy - 3)]
+    for i, (x, y) in enumerate(ex):
+        rx = 4 if i == 0 else 3      # far eye is a little narrower (three-quarter view)
+        if frame in (0, 5):
+            c.line(x - rx, y, x + rx, y - 1, HR[0], 2)
+            c.line(x - rx + 1, y + 1, x + rx - 1, y + 1, SK[1])
+        else:
+            op = 2 if frame == 1 else 3
+            c.ellipse(x, y, rx + 1, op, H('f2ece4'))
+            c.ellipse(x - 1, y, 2, min(op, 2), H('4a6a3a'))
+            c.px(x - 1, y, H('141414')); c.px(x - 2, y - 1, H('ffffff'))
+            c.line(x - rx - 1, y - op - 1, x + rx, y - op - 2, HR[0])
+            c.px(x - rx - 2, y - op, HR[0])
+        # soft brows: arched, the inner ends lifted (sorrow, not anger); higher still when she weeps
+        lift = 1 if frame in (2, 3) else 0
+        inner = x + rx + 1 if i == 0 else x - rx - 1
+        outer = x - rx - 1 if i == 0 else x + rx + 1
+        c.line(outer, y - 6, x, y - 8 - lift, HR[0])
+        c.line(x, y - 8 - lift, inner, y - 8 - lift * 2, HR[0])
+    if frame in (0, 4):
+        c.ellipse(cx - 3, cy + 19, 3, 2 + (1 if frame == 4 else 0), H('5a2224'))
+        c.line(cx - 6, cy + 17, cx, cy + 17, H('b06a60'))
+    elif frame == 3:
+        c.line(cx - 7, cy + 19, cx + 2, cy + 19, H('8a3a3a')); c.px(cx - 8, cy + 18, H('8a3a3a')); c.px(cx + 3, cy + 18, H('8a3a3a'))
+        c.line(cx - 6, cy + 20, cx + 1, cy + 20, H('c08070'))
+    else:
+        c.line(cx - 6, cy + 19, cx + 1, cy + 19, H('8a4a40')); c.line(cx - 5, cy + 20, cx, cy + 20, H('c08070'))
+    o = Canvas(160, 120); o.paste(outline(c.img), 0, 0)
+    if frame == 2:
+        for (x, y) in ex:
+            o.line(x - 1, y + 4, x - 2, y + 15, (170, 210, 255, 255), 1); o.px(x - 2, y + 16, (230, 244, 255, 255))
+    # the Bell's light: a cool rim on the left edge of every form, and a few motes caught in the hair
+    for y in range(120):
+        for x in range(160):
+            p = o.get(x, y)
+            if p[3] and p != OUTLINE:
+                o.px(x, y, (206, 216, 255, 255))
+                if o.get(x + 1, y)[3]: o.px(x + 1, y, lerp_c(o.get(x + 1, y), (206, 216, 255, 255), 0.4))
+                break
+    for k in range(14):
+        x, y = rnd.randint(40, 150), rnd.randint(18, 112)
+        if o.get(x, y)[3]: o.px(x, y, (232, 238, 255, 255))
+    if frame == 5:
+        rnd2 = random.Random(9)
+        for y in range(120):
+            for x in range(160):
+                p = o.get(x, y)
+                if p[3] and rnd2.random() < 0.45 + 0.3 * (x / 160.0):
+                    o.px(x, y, (232, 238, 255, 255) if rnd2.random() < 0.5 else (0, 0, 0, 0))
+    return o
+
+def _hand(c, wx, wy, d, cols, gap_curl, light=False):
+    """a reaching hand, wrist at (wx, wy), pointing d (+1 right / -1 left). cols = [dark, mid, light, highlight]."""
+    dk, md, lt, hl = cols
+    # palm seen from the side/back: wider toward the knuckles
+    palm = [(wx, wy - 5), (wx + d * 13, wy - 7), (wx + d * 15, wy + 3), (wx + d * 3, wy + 6), (wx, wy + 5)]
+    c.poly(palm, md)
+    c.line(wx + d * 2, wy - 5, wx + d * 13, wy - 7, lt)
+    for kk in range(3):   # tendons on the back of the hand
+        c.line(wx + d * 3, wy - 3 + kk * 2, wx + d * 12, wy - 5 + kk * 3, lt if kk == 0 else md)
+    # four fingers, longest in the middle, a slight droop, knuckle shading
+    lens = [12, 14, 13, 10]
+    for f in range(4):
+        by = wy - 6 + f * 3
+        L = max(4, lens[f] - gap_curl)
+        x0 = wx + d * 14; x1 = x0 + d * L * 0.55; x2 = x0 + d * L
+        y1 = by + 0.5 + f * 0.2; y2 = by + 1.5 + f * 0.4
+        c.line(x0, by, x1, y1, md, 3)
+        c.line(x1, y1, x2, y2, md, 2)
+        c.line(x0, by - 1, x2, y2 - 1, lt)
+        c.px(x1, y1 + 1, dk)
+        if not light:
+            c.px(x2, y2 - 1, hl)
+    # thumb tucked under, reaching forward
+    c.line(wx + d * 5, wy + 5, wx + d * 13, wy + 8, md, 3)
+    c.line(wx + d * 13, wy + 8, wx + d * 17, wy + 7, md, 2)
+    c.line(wx + d * 6, wy + 4, wx + d * 16, wy + 6, lt)
+
+def hands42(frame):
+    """Two hands reaching across the dark, 200x100: his (left) wrapped, hers (right) made of light.
+    0..3: apart -> nearer -> fingertips touch -> holding."""
+    import gen_v41 as V
+    c = Canvas(200, 100)
+    gap = [44, 26, 9, 2][frame]
+    curl = [0, 0, 1, 5][frame]
+    hx = 72 - gap; ex = 128 + gap
+    # his sleeve: heavy travelling cloth with folds, then the bandaged wrist
+    cl = V.IL_CLOTH
+    c.poly([(0, 72), (0, 40), (hx - 22, 44), (hx - 14, 47), (hx - 14, 60), (hx - 24, 62)], cl[1])
+    for k in range(5):
+        x = 14 + k * (hx - 30) / 5
+        c.line(x, 42 + k * 0.6, x + 8, 64 - k * 0.4, cl[0])
+        c.line(x + 2, 42 + k * 0.6, x + 10, 64 - k * 0.4, cl[2])
+    c.line(0, 41, hx - 22, 44, cl[3])
+    c.poly([(hx - 15, 47), (hx, 46), (hx, 58), (hx - 15, 59)], H('bfb293'))
+    for k in range(4):
+        c.line(hx - 14 + k * 4, 46, hx - 11 + k * 4, 59, H('8a7f68'))
+    _hand(c, hx, 52, 1, [V.SKIN[0], V.SKIN[1], V.SKIN[2], V.SKIN[3]], curl)
+    # her arm: light given a shape, dithered at the edges, brightest at the fingertips
+    sp = V.SPEC
+    c.poly([(200, 70), (200, 40), (ex + 18, 44), (ex + 2, 46), (ex + 2, 58), (ex + 18, 62)], sp[1])
+    for y in range(40, 72):
+        for x in range(ex, 200):
+            p = c.get(x, y)
+            if p[3] and p[:3] == sp[1][:3] and dither_ok(x, y, max(0.0, 0.55 - (x - ex) / 150.0)):
+                c.px(x, y, sp[2])
+    _hand(c, ex, 52, -1, [sp[0], sp[2], sp[3], sp[3]], curl, True)
+    o = Canvas(200, 100); o.paste(outline(c.img), 0, 0)
+    if frame >= 2:
+        V.glow_disc(o, (hx + ex) // 2, 51, 24 + frame * 7, (255, 240, 200, 255), 0.9)
+    rnd = random.Random(frame)
+    for k in range(10 + frame * 6):   # motes shed by her hand
+        x = rnd.randint(ex - 10, 200); y = rnd.randint(36, 76)
+        o.px(x, y, (232, 238, 255, 255))
+    return o
+
+def dawn42():
+    """Orvela at sunrise for the finale epilogues (560x240, three layers)."""
+    import gen_v41 as V
+    W2, H2 = 560, 240
+    rnd = random.Random(42)
+    far = Canvas(W2, H2); mid_c = Canvas(W2, H2); near = Canvas(W2, H2)
+    V.sky(far, 0, 0, W2, H2, H('2c3866'), H('f2b07e'))
+    # sun rays fanning from behind the far belfry, dithered
+    sx, sy = 300, 178
+    for y in range(0, H2):
+        for x in range(0, W2):
+            a = math.atan2(y - sy, x - sx)
+            ray = 0.5 + 0.5 * math.sin(a * 22.0)
+            dd = math.hypot(x - sx, y - sy)
+            lvl = ray * max(0.0, 1 - dd / 300.0) * 0.45
+            if y < sy and dither_ok(x, y, lvl):
+                p = far.get(x, y)
+                far.px(x, y, lerp_c(p, H('ffe2b0'), 0.35))
+    V.glow_disc(far, sx, sy, 150, H('ffe0a0'), 0.9)
+    far.ellipse(sx, sy + 6, 20, 20, H('fff4d8'))
+    for k in range(5):   # long low clouds lit from beneath
+        y = 70 + k * 18; x0 = rnd.randint(-40, W2)
+        for j in range(3):
+            far.ellipse(x0 + j * 50, y, 60, 4, H('d89a88') if k % 2 else H('b07a88'))
+            far.rect(x0 + j * 50 - 50, y + 3, 100, 1, H('ffd0a0'))
+    V.roofs(far, 192, W2, H('7a6a86'), rnd, 16, 50, 30, 60)
+    # the cathedral and the far belfry, in haze
+    far.rect(150, 120, 90, 75, H('6e5e80')); far.poly([(146, 120), (195, 96), (244, 120)], H('6e5e80'))
+    far.rect(420, 58, 26, 135, H('6a5a7c')); far.poly([(414, 58), (433, 16), (452, 58)], H('6a5a7c'))
+    far.ellipse(433, 80, 7, 8, H('c8924a'))
+    for k in range(7):   # birds leaving the belfry
+        bx, by = 360 + rnd.randint(-60, 80), 40 + rnd.randint(0, 50)
+        far.line(bx - 2, by, bx, by + 1, H('4a3a52')); far.line(bx, by + 1, bx + 2, by, H('4a3a52'))
+    # mid: the street's houses, timber-framed, chimneys smoking, windows lit
+    x = -6
+    while x < W2:
+        bw = rnd.randint(36, 70); bh = rnd.randint(50, 96)
+        base = 206
+        col = rnd.choice([H('3e3450'), H('44384e'), H('3a3248'), H('483a50')]); edge = H('5a4a6a')
+        mid_c.rect(x, base - bh, bw, bh + 40, col)
+        mid_c.poly([(x - 3, base - bh), (x + bw // 2, base - bh - bw * 0.6), (x + bw + 3, base - bh)], col)
+        mid_c.line(x - 3, base - bh, x + bw // 2, base - bh - bw * 0.6, edge)
+        beam = H('2c2440')
+        mid_c.rect(x, base - bh, 2, bh + 40, beam); mid_c.rect(x + bw - 2, base - bh, 2, bh + 40, beam)
+        floor_i = 0
+        for yy in range(base - bh + 10, base - 14, 22):
+            mid_c.line(x, yy - 4, x + bw, yy - 4, beam)
+            if floor_i % 2 == 0:     # timber cross-bracing on alternate storeys
+                mid_c.line(x + 2, yy - 4, x + bw // 3, yy + 16, beam)
+                mid_c.line(x + bw - 3, yy - 4, x + bw * 2 // 3, yy + 16, beam)
+            nwin = rnd.choice([1, 1, 2, 2, 3])
+            slots = sorted(rnd.sample(range(max(1, (bw - 12) // 12)), min(nwin, max(1, (bw - 12) // 12))))
+            for si in slots:
+                xx = x + 8 + si * 12
+                lit = rnd.random() < 0.3
+                mid_c.rect(xx - 1, yy - 1, 7, 10, H('231c30'))
+                mid_c.rect(xx, yy, 5, 8, H('ffd890') if lit else H('2a2238'))
+                mid_c.line(xx + 2, yy, xx + 2, yy + 7, H('231c30')); mid_c.line(xx, yy + 4, xx + 4, yy + 4, H('231c30'))
+                if lit:
+                    mid_c.line(xx, yy + 7, xx + 4, yy + 7, H('c89850'))
+            floor_i += 1
+        if rnd.random() > 0.4:
+            chx = x + bw * 0.7
+            mid_c.rect(chx, base - bh - bw * 0.42, 5, 14, col)
+            for k in range(8):
+                mid_c.ellipse(chx + 2 + k * 2, base - bh - bw * 0.42 - 4 - k * 5, 2 + k * 0.4, 2, H('9a8aa0'))
+        x += bw + rnd.randint(0, 4)
+    for i in range(5):     # the parish steps, worn in the middle
+        y = 190 + i * 6
+        mid_c.rect(150 - i * 10, y, 260 + i * 20, 6, (78 + i * 6, 68 + i * 5, 80 + i * 4, 255))
+        mid_c.rect(150 - i * 10, y, 260 + i * 20, 1, (120 + i * 6, 104 + i * 5, 110, 255))
+    mid_c.rect(0, 220, W2, 20, H('4a4250'))
+    for x in range(0, W2, 9):
+        mid_c.line(x, 221, x + 4, 239, H('3e3846'))
+    # near: two street lamps still burning, a railing
+    for lx in (62, 498):
+        near.rect(lx, 70, 4, 170, H('1a1620')); near.rect(lx - 8, 64, 20, 5, H('1a1620'))
+        near.rect(lx - 6, 69, 4, 9, H('ffcf7a')); near.rect(lx + 6, 69, 4, 9, H('ffcf7a'))
+        V.glow_disc(near, lx + 2, 74, 22, H('ffd890'), 0.7)
+    for x in range(0, 120, 6):
+        near.line(x, 240, x, 214, H('15121c'))
+    near.line(0, 220, 120, 220, H('15121c'))
+    return far, mid_c, near
+
+def build_finale():
+    sh = Sheet('edaface', 160, 120, (80, 60))
+    sh.add_anim('face', [eda_face42(i) for i in range(6)], 1, False)
+    register('edaface', sh.save('v41'))
+    sh = Sheet('hands2', 200, 100, (100, 50))
+    sh.add_anim('meet', [hands42(i) for i in range(4)], 1, False)
+    register('hands2', sh.save('v41'))
+    f, m, n = dawn42()
+    save_img(f, 'v41/dawn_0.png'); save_img(m, 'v41/dawn_1.png'); save_img(n, 'v41/dawn_2.png')
+    write_meta()
+    print('finale ok')
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
     only = sys.argv[2] if len(sys.argv) > 2 else None
@@ -1445,3 +1729,4 @@ if __name__ == '__main__':
     if what in ('rooms', 'all'): build_rooms(only)
     if what in ('bg', 'all'): build_bgs()
     if what in ('fg', 'all'): build_fg()
+    if what in ('finale', 'all'): build_finale()
