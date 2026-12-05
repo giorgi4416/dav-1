@@ -1,4 +1,4 @@
-# THE LAST HYMN — VERSION 4.1 — THE FINAL CINEMATIC & MEMORY OVERHAUL
+# THE LAST HYMN — VERSION 4.2
 
 *An original dark-gothic pixel-art action metroidvania for Android phones.*
 
@@ -36,6 +36,12 @@ The **music box** heals; charges refill at **Vigils** (checkpoints that also sav
 **Title & films (4.0):** a cathedral title screen around the Mourning Bell; NEW GAME rings it by hand;
 the opening film *The Man Who Remembers a Song*; the revelation film *The Great Silence* late in the story;
 **CHAPTER REPLAY** (regions, guardians, films — in a sandbox that never touches your save) and a debug-only TEST SELECT.
+
+**Visual & combat overhaul (4.2):** every region has its own materials, painted room backdrops built from the
+room's geometry, new parallax skies, foreground layers and ambient motes; no platform floats any more (brackets,
+chains, piers, struts, trees); every attack has its own trail, hit-stop and sparks; guardians have signature
+colours, gold/red parry-or-dodge glints, light-column warnings, set-piece arenas and directed intros; the finale's
+close-ups, hands and dawn town were redrawn. See `DEVELOPMENT_STATUS.md` for details and honest test notes.
 
 **Memories & finale (4.1):** each of the eight memories of Eda is a small staged film (painted three-layer
 parallax setting, animated children, a camera that answers each line, light and particles) and can be relived from
@@ -118,8 +124,9 @@ python3 tools/world/reachability.py       # verify progression
 godot --headless --fixed-fps 60 -- autotest                 # 110 end-to-end checks, exits non-zero on failure
 godot --headless --fixed-fps 60 -- menutest                 # 4.0 title, bell sequence, films, Chapter Replay isolation
 godot --headless --fixed-fps 60 -- autotest ending=lullaby  # choose which ending the test takes
-godot --headless --fixed-fps 60 -- cinetest                 # 4.1: every memory, relive, all three ending films, skip
+godot --headless --fixed-fps 60 -- cinetest                 # every memory, relive, all three ending films, skip
 xvfb-run -s "-screen 0 2340x1080x24" godot --rendering-driver opengl3 --resolution 2340x1080 -- cinetest out=/tmp/cine/ [lang=ka] [only=mem|end|keeper|unsung|lullaby|skip]
+xvfb-run -a -s "-screen 0 2340x1080x24" godot --rendering-driver opengl3 --fixed-fps 60 -- roomshots|combatshots|bossshots out=/tmp/shots/   # 4.2 capture tours
 xvfb-run -s "-screen 0 2340x1080x24" godot --rendering-driver opengl3 -- shots out=/tmp/shots/
 ```
 

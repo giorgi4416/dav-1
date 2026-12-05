@@ -1,5 +1,93 @@
 # DEVELOPMENT STATUS — THE LAST HYMN
-**VERSION: 4.1 — THE FINAL CINEMATIC & MEMORY OVERHAUL**
+**VERSION: 4.2 — THE LAST HYMN — VERSION 4.2 (VISUAL, CINEMATIC, LEVEL DESIGN & GAMEPLAY OVERHAUL)**
+
+## 4.2 — what changed (VISUAL, CINEMATIC, LEVEL DESIGN & GAMEPLAY OVERHAUL)
+Blasphemous was used as a *quality bar* only (readability, weight, mood). No characters, art, assets,
+animations or layouts were taken from it; everything below is drawn by our own generator (`tools/art/gen_v42.py`).
+The main menu was deliberately **not** changed.
+
+### Locations — art direction per region
+- **Materials per region** (new tileset rows): Parish ashlar, Orchard loam & roots, Reservoir slab with verdigris,
+  Underchoir carved stone, Last Bell slate. Solid ground now has *depth* (edge → inner fill → deep fill) instead of
+  one repeated tile, and each region has its own platform style and surface crown (grass, moss, algae, wax, frost).
+- **Painted room backdrops** generated *from each room's real geometry* (`assets/v42/rooms/<room>_back/_front.png`):
+  columns and arches placed between the walls, lancet windows with light shafts, ossuary niches, culverts/pipes and
+  water lines, frescoes, bell wheels and ropes, name-tag strings in the orchard; baked ambient occlusion and lamp glow.
+  Exterior rooms get gabled parish houses (a few lit windows) or orchard trunks with crowns and ribbons.
+- **Nothing floats any more**: every one-way platform gets a support chosen from its surroundings — a bracket into
+  the nearest wall, chains/ropes to the ceiling, masonry piers (Parish), iron struts (Reservoir), or a forked dead
+  tree (Orchard exterior). Roots, drips and cobwebs hang under ledges.
+- **New parallax backgrounds** for all five regions (dithered skies, silhouettes with depth), a **foreground strip**
+  per region that scrolls faster than the camera, region-tinted **ambient motes** (ash, spores, droplets, dust),
+  slowly breathing light shafts.
+- **Memory Veils** are now a shader curtain of drifting mist and half-formed faces with rising motes, instead of
+  tiled checker sprites.
+- **Guardian arenas are set pieces**: the Abbess's rose window and candle tiers; the cracked glass dome and shard
+  chandeliers of the Glass Basin; organ pipes and choir stalls in the Cantor's apse; bronze ribs and inscribed rings
+  in the Heart of the Bell; a colossal dead tree and gateposts in the Warden's garden.
+
+### Combat feel
+- Every attack has its **own trail** (silver first cut, rising blue second, wide white-gold finisher with ground
+  dust, full aerial spin, upward arc, gold heavy blow with an inner arc and floor bursts, double thrust riposte).
+- **Anticipation squash** before big blows, **per-attack hit-stop** (light 0.04 s → heavy 0.095 s → riposte 0.13 s),
+  **directional sparks** in the trail colour on contact.
+- Enemies react to hits: burst away from the blow, a scale punch and a small positional shove (heavily armoured
+  enemies barely move), faster hit-flash recovery so the flash reads as an impact, not a tint.
+
+### Guardians
+- Each guardian has a **signature colour** (Abbess amber, Warden green-bone, Ondrel cyan, Cantor crimson,
+  the Last Hymn pale violet) used by its telegraphs, eruptions and intro.
+- **Readable telegraphs**: a star glint at the head — **gold = parryable, red = must dodge** (per-attack table) —
+  plus particles gathering inward in the signature colour. Ground warnings are pulsing light columns with a floor
+  glyph that quicken three times before the strike. Eruptions throw signature-coloured bursts, grit and a small shake.
+- **Directed intros**: on the first encounter the camera reveals the arena, then pushes in to the guardian; the
+  awakening flashes in its colour with impacts and ceiling dust.
+
+### Cinematics
+- Every film and in-world cutscene was replayed and captured (cinetest, EN + KA). The eight memories were judged
+  already distinct (own setting, palette, staging) and kept.
+- **Finale redrawn**: Eda's close-up (hair framing the face, softer jaw, sorrowful brows, rim light, tears, the
+  dissolve), the meeting hands (sleeve folds, bandage, a hand made of light), and the dawn town (sun rays, clouds,
+  belfry, birds, timber-framed houses with smoking chimneys and only a few lit, framed windows, the parish steps).
+
+### Bugs fixed in 4.2
+- Region title card, toasts and hints could **stack on top of a guardian title card** → title cards now clear HUD
+  overlays first (`hud.clear_overlays()`).
+- Platforms visibly **floating in air** in every region → supports (above).
+- Reservoir metalwork read as noisy orange rust → verdigris palette, darker chains.
+- Parish exterior houses read as modern buildings → gables, chimneys, sparse lit windows.
+- Dawn town in the finale read as apartment blocks → timber framing, sparse framed windows.
+- During development: a typed-variable parse error in `boss.gd` (would have broken every guardian) and an early
+  return on skip inside the boss intro (would have skipped `end()`) were caught by the suites before commit.
+
+## 4.2 — tests actually performed (headless Godot 4.3 on Linux / xvfb + OpenGL for screenshots)
+| Suite | Result |
+|---|---|
+| autotest (EN) / autotest lang=ka | 110/110, 110/110 |
+| bossrespawn | 80/80 |
+| checkpoint | 38/38 |
+| menutest | 48/48 |
+| cinetest (EN) / cinetest lang=ka | 115/115, 115/115 (+ captured: all 8 memories, keeper ending) |
+| sweep (every room: enemies, interactables, pickups, camera) | 104/104 |
+| doors | 57/57 |
+| tools/world/reachability.py | ALL REACHABLE |
+| roomshots / combatshots / bossshots (new capture tours) | screenshots reviewed by eye |
+
+Note: `bossrespawn` and `checkpoint` share the save file; run them **one at a time** (in parallel they overwrite each
+other's save and report false failures — this happened once during 4.2 QA and both passed when rerun serially).
+
+## 4.2 — remaining / known issues & testing limitations
+- **No real-device testing.** Nothing was run on a Galaxy S23 or any phone. Performance of the new painted
+  backdrops, shaders and particles on device is unmeasured; all checks were headless or under a virtual X server.
+- Screenshots were judged by me from captures; there was no human playtest of feel (hit-stop, trails, telegraphs).
+- The `roomshots` tour can fall into the orchard_hollow pit while walking (a tour-script artifact, not a game bug);
+  objective text in test captures can be stale because the tours reset state.
+- Close-ups remain expression frames rather than frame-by-frame animation; Eda's forehead highlight is slightly
+  patchy and the closed-eye frame is simple.
+- Godot still prints "1 resources still in use at exit" in some test runs (no effect in play).
+- The Georgian translation is still not proofread by a native speaker.
+
+---
 
 ## 4.1 — what changed
 ### Errors fixed (found by running every suite and reading every log line)
