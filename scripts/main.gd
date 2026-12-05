@@ -4,7 +4,7 @@ extends Node
 ## CHAPTER REPLAY replays regions, guardians and films in an isolated sandbox that never touches the save.
 
 const Chapters = preload("res://scripts/data/chapters.gd")
-const TESTS := ["autotest", "bossrespawn", "checkpoint", "shots_ka", "sweep", "doors", "shots_prologue", "shots", "menutest", "shots_v4", "cinetest"]
+const TESTS := ["autotest", "bossrespawn", "checkpoint", "shots_ka", "sweep", "doors", "shots_prologue", "shots", "menutest", "shots_v4", "cinetest", "roomshots"]
 
 var ui: Control
 var menu: VBoxContainer

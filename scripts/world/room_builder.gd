@@ -114,11 +114,13 @@ func build() -> Dictionary:
 	var deco := Node2D.new(); deco.z_index = -2; root.add_child(deco)
 	var deco_front := Node2D.new(); deco_front.z_index = 1; root.add_child(deco_front)
 	var interior: bool = data.bg == "."
+	# 4.2: a painted backdrop and surface dressing laid out from this room's geometry (tools/art/gen_v42.py)
+	var painted := _add_painted(result)
 	for y in h:
 		for x in w:
 			var c := ch(x, y)
 			# backwall behind everything non-solid in interiors
-			if c != "#" and (interior or c == "." or c == ","):
+			if not painted and c != "#" and (interior or c == "." or c == ","):
 				if c == ",":
 					back.set_cell(Vector2i(x, y), 0, Vector2i(10, 1))
 				elif c == "." or interior:
@@ -131,7 +133,12 @@ func build() -> Dictionary:
 					if not SOLID_FOR_MASK.contains(ch(x + 1, y)): m |= 2
 					if not SOLID_FOR_MASK.contains(ch(x, y + 1)): m |= 4
 					if not SOLID_FOR_MASK.contains(ch(x - 1, y)): m |= 8
-					if m == 0 and rng.randf() < 0.6:
+					var depth := _solid_depth(x, y) if m == 0 else 0
+					if depth >= 3:
+						fore.set_cell(Vector2i(x, y), 0, Vector2i(8 + rng.randi_range(0, 1), 2))
+					elif depth == 2:
+						fore.set_cell(Vector2i(x, y), 0, Vector2i(6 + rng.randi_range(0, 1), 2))
+					elif m == 0 and rng.randf() < 0.6:
 						fore.set_cell(Vector2i(x, y), 0, Vector2i(rng.randi_range(0, 3), 1))
 					else:
 						fore.set_cell(Vector2i(x, y), 0, Vector2i(m, 0))
@@ -150,6 +157,64 @@ func build() -> Dictionary:
 	_build_colliders(result)
 	_build_props(deco, deco_front, result)
 	return result
+
+## How far a solid tile is buried inside the mass (1 = touches air orthogonally or diagonally).
+func _solid_depth(x: int, y: int) -> int:
+	for d in range(1, 4):
+		for dy in range(-d, d + 1):
+			for dx in range(-d, d + 1):
+				if abs(dx) != d and abs(dy) != d:
+					continue
+				var xx := x + dx
+				var yy := y + dy
+				if xx < 0 or yy < 0 or xx >= w or yy >= h:
+					continue
+				if not SOLID_FOR_MASK.contains(ch(xx, yy)):
+					return d
+	return 3
+
+var painted_root: Node2D
+func _add_painted(result: Dictionary) -> bool:
+	var base := "res://assets/v42/rooms/%s" % String(world.room_id if world else "")
+	if not ResourceLoader.exists(base + "_back.png"):
+		return false
+	var back := Sprite2D.new()
+	back.texture = load(base + "_back.png")
+	back.centered = false
+	back.z_index = -4
+	root.add_child(back)
+	if ResourceLoader.exists(base + "_front.png"):
+		var front := Sprite2D.new()
+		front.texture = load(base + "_front.png")
+		front.centered = false
+		front.z_index = 1
+		root.add_child(front)
+	var meta := {}
+	var f := FileAccess.open(base + ".json", FileAccess.READ)
+	if f:
+		var parsed = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			meta = parsed
+	for sh in meta.get("shafts", []):
+		result.lights.append(make_shaft(Vector2(sh[0], sh[1]), float(sh[2]), float(sh[3]), PackedColorArray([Color(0.75, 0.8, 1.0)])))
+	for wv in meta.get("windows", []):
+		result.lights.append(make_light("light_warm", Vector2(wv[0], wv[1]), 0.28, 0.35))
+	return true
+
+## A soft beam of light falling from a window (additive, widening toward the floor).
+static func make_shaft(top: Vector2, width: float, length: float, tint: PackedColorArray) -> Polygon2D:
+	var p := Polygon2D.new()
+	var spread := width * 1.6 + length * 0.18
+	p.polygon = PackedVector2Array([top + Vector2(-width * 0.5, 0), top + Vector2(width * 0.5, 0),
+		top + Vector2(width * 0.5 + spread * 0.35 + 18, length), top + Vector2(-width * 0.5 + 18 - spread * 0.35, length)])
+	var c: Color = tint[0]
+	p.vertex_colors = PackedColorArray([Color(c, 0.2), Color(c, 0.2), Color(c, 0.0), Color(c, 0.0)])
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.material = m
+	p.z_index = 4
+	p.set_meta("base_alpha", 1.0)
+	return p
 
 # --------------------------------------------------------------- collision
 func _runs(pred: Callable) -> Array:

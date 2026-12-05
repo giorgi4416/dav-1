@@ -17,13 +17,33 @@ func _ready() -> void:
 	add_child(_cs)
 	if Game.has_ability("edas_melody"):
 		collision_layer = 0   # the song is known: the veil only lingers visually until approached
-	for y in rect.size.y:
-		for x in rect.size.x:
-			var s := Sprites.make("props16", "veil")
-			s.position = Vector2((rect.position.x + x) * 16 + 8, (rect.position.y + y + 1) * 16)
-			s.frame = (x + y) % 4
-			add_child(s)
-			_sprites.append(s)
+	# 4.2: a living curtain of mist and half-formed faces (shader) instead of tiled checker sprites
+	var cr := ColorRect.new()
+	cr.position = Vector2(rect.position) * 16 + Vector2(-3, 0)
+	cr.size = Vector2(rect.size) * 16 + Vector2(6, 0)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/veil.gdshader")
+	mat.set_shader_parameter("size_px", cr.size)
+	cr.material = mat
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cr)
+	_sprites.append(cr)
+	var glow := RoomBuilder.make_light("light_cool", cr.position + cr.size * 0.5, maxf(cr.size.x, cr.size.y) / 48.0, 0.22)
+	glow.z_index = -1
+	add_child(glow)
+	var motes := CPUParticles2D.new()
+	motes.position = cr.position + cr.size * Vector2(0.5, 1.0)
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = Vector2(cr.size.x * 0.5, 2)
+	motes.amount = 6 + rect.size.x * rect.size.y
+	motes.lifetime = 3.0
+	motes.direction = Vector2.UP
+	motes.spread = 15
+	motes.gravity = Vector2.ZERO
+	motes.initial_velocity_min = 6
+	motes.initial_velocity_max = 16
+	motes.color = Color(0.8, 0.85, 1.0, 0.7)
+	add_child(motes)
 	z_index = 4
 
 func _physics_process(_d: float) -> void:

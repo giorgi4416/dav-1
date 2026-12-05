@@ -44,6 +44,8 @@ var safe_pos := Vector2.ZERO
 var gate_nodes: Array = []
 var active_boss: Node = null
 var fog: Sprite2D
+var fg_sprite: Sprite2D
+var ambient: CPUParticles2D
 const FOG_ALPHA := {"parish": 0.16, "orchard": 0.1, "reservoir": 0.14, "underchoir": 0.08, "lastbell": 0.18}
 var resting := false
 var _last_obj_room := ""
@@ -125,6 +127,20 @@ func _build_layers() -> void:
 	add_child(cutscene)
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
+	# 4.2: near-camera silhouettes framing the bottom/top of the view, and per-region ambient motes
+	var fg_layer := CanvasLayer.new()
+	fg_layer.layer = 1
+	add_child(fg_layer)
+	fg_sprite = Sprite2D.new()
+	fg_sprite.centered = false
+	fg_sprite.region_enabled = true
+	fg_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	fg_layer.add_child(fg_sprite)
+	ambient = CPUParticles2D.new()
+	ambient.z_index = 9
+	ambient.local_coords = false
+	ambient.emitting = false
+	add_child(ambient)
 	var fog_layer := CanvasLayer.new()
 	fog_layer.layer = 2
 	add_child(fog_layer)
@@ -262,10 +278,47 @@ func _apply_region() -> void:
 	else:
 		Audio.music(mus)
 	_setup_weather(room.weather)
+	_setup_ambient(r, room.bg == ".")
+	var fgp := "res://assets/v42/fg_%s.png" % r
+	fg_sprite.texture = load(fgp) if ResourceLoader.exists(fgp) else null
 	if region_changed and not cutscene.running and Game.seen("opening"):
 		var t: Array = REGION_TITLES.get(r, ["", ""])
 		hud.region_card(t[0], t[1])
 	hud.room_name(room.name)
+
+## Subtle life in the air of each region (kept sparse: it must never compete with combat).
+const AMBIENT := {
+	"parish": [14, 6.0, Vector2(0.2, 1), 3.0, Color(0.75, 0.72, 0.8, 0.35), Vector2(0, 1)],
+	"orchard": [26, 7.0, Vector2(-0.6, 1), 10.0, Color(0.78, 0.72, 0.68, 0.55), Vector2(-3, 3)],
+	"reservoir": [18, 7.0, Vector2(0.1, -1), 5.0, Color(0.55, 0.95, 0.9, 0.4), Vector2(0, -2)],
+	"underchoir": [16, 5.0, Vector2(0.05, -1), 9.0, Color(1.0, 0.62, 0.3, 0.7), Vector2(0, -4)],
+	"lastbell": [20, 8.0, Vector2(0.1, 1), 4.0, Color(0.7, 0.78, 1.0, 0.45), Vector2(0, 2)],
+}
+func _setup_ambient(r: String, interior: bool) -> void:
+	var a: Array = AMBIENT.get(r, [])
+	if a.is_empty() or (r == "parish" and not interior):
+		ambient.emitting = false
+		return
+	ambient.amount = a[0]
+	ambient.lifetime = a[1]
+	ambient.preprocess = a[1]
+	ambient.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	ambient.emission_rect_extents = Vector2(260, 130)
+	ambient.direction = a[2]
+	ambient.spread = 30
+	ambient.gravity = a[5]
+	ambient.initial_velocity_min = a[3] * 0.4
+	ambient.initial_velocity_max = a[3]
+	ambient.scale_amount_min = 1
+	ambient.scale_amount_max = 1.5
+	ambient.color = a[4]
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0))
+	ramp.add_point(0.2, Color(1, 1, 1, 1))
+	ramp.add_point(0.8, Color(1, 1, 1, 1))
+	ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
+	ambient.color_ramp = ramp
+	ambient.emitting = true
 
 func _setup_weather(kind: String) -> void:
 	weather.emitting = false
@@ -437,10 +490,14 @@ func _camera_target() -> Vector2:
 func _process(delta: float) -> void:
 	_light_t += delta
 	for i in lights.size():
-		var l: Sprite2D = lights[i]
-		if is_instance_valid(l):
+		var l = lights[i]
+		if is_instance_valid(l) and l is CanvasItem:
 			var base: float = l.get_meta("base_alpha", 0.5)
-			l.modulate.a = base * (0.85 + 0.15 * sin(_light_t * 9.0 + i * 1.7) * sin(_light_t * 3.3 + i))
+			if l is Polygon2D:
+				# light shafts breathe slowly as clouds pass the window
+				l.modulate.a = base * (0.6 + 0.4 * (0.5 + 0.5 * sin(_light_t * 0.45 + i * 2.1)))
+			else:
+				l.modulate.a = base * (0.85 + 0.15 * sin(_light_t * 9.0 + i * 1.7) * sin(_light_t * 3.3 + i))
 
 func _update_parallax() -> void:
 	var c := camera.get_screen_center_position()
@@ -457,6 +514,11 @@ func _update_parallax() -> void:
 		s.position = Vector2(0, vp.y - th - vy + (i * 6))
 		if i == 2:
 			s.modulate = Color(1, 1, 1, 0.6)
+	if fg_sprite and fg_sprite.texture:
+		fg_sprite.region_rect = Rect2(c.x * 1.35, 0, vp.x + 2, fg_sprite.texture.get_height())
+		fg_sprite.position = Vector2(0, vp.y - fg_sprite.texture.get_height() + clamp((room_size.y - c.y - vp.y * 0.5) * 0.25, 0.0, 14.0))
+	if ambient:
+		ambient.global_position = c
 
 func _update_fog() -> void:
 	if fog == null:
