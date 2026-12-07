@@ -1,0 +1,17 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from cast import *
+c = Canvas(bg='#0a0810')
+c.glow(384, 80, [140, 90], ['#14101c', '#1c1626'], rough=0)
+c.glow(0, 100, [120], ['#121626'], rough=0)
+L = (-0.8, -0.4, 0.5)
+fm = head(c, 'woman', 70, 90, 1.1, False, SKIN_COLD, eye=0.6, light=L)
+eda_hair_back(c, 190, 96, 1.15, True)
+fm = head(c, 'child', 190, 96, 1.15, True, SKIN_WARM, eye=0.0, mouth=0.25, light=(0.8, -0.4, 0.5))
+eda_hair_front(c, 190, 96, 1.15, True)
+fm = head(c, 'old', 320, 90, 1.1, False, SKIN_WARM, eye=0.6, light=L)
+ilyan_hair(c, 320, 90, 1.1, False)
+hand(c, 40, 190, -0.3, 1.6, SKIN_WARM, curl=0.3)
+col, a = c.image()
+pal = make_palette([col], 32)
+apply_palette(col, a, pal).resize((1152, 648), Image.NEAREST).save(sys.argv[1])

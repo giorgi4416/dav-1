@@ -8,3 +8,6 @@ build/
 tools/art/sprite_meta.json
 __pycache__/
 web/
+tools/drawn/cache/
+tools/drawn/__pycache__/
+tools/drawn/films/__pycache__/
