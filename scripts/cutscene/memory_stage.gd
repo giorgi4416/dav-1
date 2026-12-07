@@ -22,6 +22,9 @@ var lights: Array = []           # breathing lights
 var fx := {}                     # named particle systems / extras
 var _cam_tw: Tween
 var fill: ColorRect
+## Story-frame mode (the default since the cinematic redesign): the memory is one composed, still picture —
+## no camera drift, no choreography, no motes; only weather that belongs to the place (rain) still falls.
+var still := true
 
 func setup(mem_id: String, view: Vector2) -> void:
 	id = mem_id
@@ -115,6 +118,9 @@ func glow(lx: float, ly: float, sc: float, a: float, tex := "light_warm", z := 1
 
 func particles(name: String, color: Color, amount: int, rect: Rect2, dir: Vector2, speed: float, z := 25, life := 6.0, grav := Vector2.ZERO) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
+	if still and name != "rain":
+		p.emitting = false
+		p.visible = false
 	p.amount = amount
 	p.lifetime = life
 	p.preprocess = life
@@ -144,6 +150,8 @@ func focus(lx: float, ly: float, z: float, t: float, dx := 0.0) -> void:
 	to.y = clamp(to.y, -30.0, 40.0)
 	if _cam_tw and _cam_tw.is_valid():
 		_cam_tw.kill()
+	if still and _t > 0.0:
+		return                      # the picture's composition is set once, when it is built
 	if t <= 0.0:
 		cam = to; zoom = z
 		return
@@ -174,7 +182,7 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	# a tiny hand-held breath on top of the authored moves keeps every shot alive
-	var breath := Vector2(sin(_t * 0.37) * 1.2, sin(_t * 0.23 + 1.0) * 0.8)
+	var breath := Vector2.ZERO if still else Vector2(sin(_t * 0.37) * 1.2, sin(_t * 0.23 + 1.0) * 0.8)
 	var c := vs * 0.5
 	for L in _layers:
 		if not is_instance_valid(L.node):
@@ -187,8 +195,8 @@ func _apply() -> void:
 	for l in lights:
 		if is_instance_valid(l):
 			var a: float = l.get_meta("base_alpha")
-			l.modulate.a = a * (0.82 + 0.18 * sin(_t * 2.3 + l.get_meta("phase")) * (0.7 + 0.3 * sin(_t * 7.1)))
-	if id == "mem_river" and fx.has("boat"):
+			l.modulate.a = a * (0.9 if still else (0.82 + 0.18 * sin(_t * 2.3 + l.get_meta("phase")) * (0.7 + 0.3 * sin(_t * 7.1))))
+	if id == "mem_river" and fx.has("boat") and not still:
 		var bob := sin(_t * 1.4) * 1.5
 		for k in ["boat", "ferry", "eda", "ilyan"]:
 			var nd = actors.get(k, fx.get(k))
@@ -282,6 +290,8 @@ func _build_bell() -> void:
 
 # ------------------------------------------------------------------ choreography, one beat per line
 func beat(i: int) -> void:
+	if still:
+		return
 	match id:
 		"mem_lullaby":
 			match i:
@@ -370,6 +380,8 @@ func beat(i: int) -> void:
 
 ## When the memory ends: the picture brightens and comes apart into motes.
 func dissolve(t: float) -> void:
+	if still:
+		return                      # the picture simply fades with the vision
 	particles("end", Color(1, 0.92, 0.75, 1.0), 60, Rect2(100, 60, 360, 140), Vector2(0.1, -1), 20, 35, 2.5)
 	var tw := create_tween().set_parallel(true)
 	for k in actors:

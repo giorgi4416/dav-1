@@ -19,7 +19,6 @@ const BOSSES := [
 ]
 
 const FILMS := [
-	{"id": "opening", "name": "The Man Who Remembers a Song"},
 	{"id": "revelation", "name": "The Great Silence"},
 ]
 

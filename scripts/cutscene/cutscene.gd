@@ -214,7 +214,9 @@ func play(name: String) -> void:
 		"opening": await _opening()
 
 func _opening() -> void:
-	# Scene VI of the prologue, inside the game world: the pilgrim wakes in the drowned outskirts.
+	# The story begins here, in the World (there is no opening film any more): over black, the title;
+	# then the drowned outskirts at night, a pilgrim lying in the rain; one toll of the distant Bell;
+	# he wakes, remembers nothing but a song, and decides to follow it. Control returns where he stands.
 	begin(true, true, Game.seen("opening"))
 	Audio.stop_music(0.1)
 	W.fade_rect.color.a = 1.0
@@ -226,52 +228,66 @@ func _opening() -> void:
 	camera_point = p.global_position + Vector2(0, -30)
 	camera_override = true
 	W._cam_pos = camera_point
-	await wait(0.6)
-	W.fade_in(3.0)
-	_rising_motes()
-	await wait(2.4)
+	# the title, over the black (its own layer: above the World's fade)
+	var tl := CanvasLayer.new()
+	tl.layer = 60
+	add_child(tl)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/v4/title_ka.png" if UiTheme.is_ka() else "res://assets/v4/title_en.png")
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	logo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	logo.offset_bottom = -24
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo.modulate.a = 0.0
+	tl.add_child(logo)
+	var sub := Label.new()
+	sub.theme = UiTheme.theme()
+	sub.text = tr("ONLY HER SONG REMAINED.")
+	sub.add_theme_font_size_override("font_size", UiTheme.fs(10))
+	sub.add_theme_color_override("font_color", Color(0.86, 0.8, 0.66))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sub.offset_top = 150
+	sub.modulate.a = 0.0
+	tl.add_child(sub)
+	var tw := create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(logo, "modulate:a", 1.0, 2.0)
+	tw.tween_property(sub, "modulate:a", 1.0, 1.6)
+	await tw.finished
+	await wait(2.6)
+	var tw2 := create_tween()
+	tw2.tween_property(logo, "modulate:a", 0.0, 1.6)
+	tw2.parallel().tween_property(sub, "modulate:a", 0.0, 1.4)
+	await tw2.finished
+	tl.queue_free()
+	await wait(0.4)
+	W.fade_in(3.5)
+	await wait(2.6)
 	Audio.sfx("great_bell", 0.0, -14.0)
-	Fx.shake(1.0, 1.0)
-	await wait(1.8)
+	await wait(2.4)
 	Audio.music("parish", 4.0)
 	p.sprite.play("wake")
 	await wait(2.0)
 	p.force_anim("idle")
-	await wait(0.5)
-	p.force_anim("heal")
+	await wait(0.6)
+	if not _skipped:
+		await W.dialogue.say([["ilyan", "...where am I?"], ["ilyan", "I don't remember anything."]])
+	p.force_anim("heal")            # the broken music box, held to his chest
 	Audio.duck(-14, 5.0)
 	Audio.sfx("memory")
 	await wait(1.6)
 	if not _skipped:
-		# 4.0: the film already showed what he does not remember; here he only decides to follow the song.
 		await W.dialogue.say([["ilyan", "That song... someone sang it to me."], ["ilyan", "I can't remember her face. I can't remember anything."],
 			["ilyan", "But the song is still here. I will follow it."]])
 	p.force_anim("idle")
-	await cam_to(p.global_position + Vector2(160, -60), 2.5)
+	await cam_to(p.global_position + Vector2(140, -50), 2.2)
 	Game.mark_seen("opening")
 	cam_release()
 	end()
 	p.force_anim("idle")
 	W.hud.refresh_objective(true)
-
-func _rising_motes() -> void:
-	# golden memory-motes rising from the rooftops toward the unseen Bell
-	for i in 26:
-		var m := Sprite2D.new()
-		var tex := RoomBuilder.light_texture("light_warm")
-		m.texture = tex
-		m.scale = Vector2(0.08, 0.08)
-		var mat := CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		m.material = mat
-		var c: Vector2 = camera_point if camera_override else W._cam_pos
-		m.position = c + Vector2(randf_range(-260, 260), randf_range(40, 100))
-		W.fx.add_child(m)
-		var tw := m.create_tween()
-		tw.tween_interval(randf() * 4.0)
-		tw.tween_property(m, "position", m.position + Vector2(randf_range(-30, 60), -220), randf_range(4.0, 7.0))
-		tw.parallel().tween_property(m, "modulate:a", 0.0, 6.0)
-		tw.tween_callback(m.queue_free)
 
 # ----------------------------------------------------------------- memory vision
 ## 4.1: each memory is a small staged film (MemoryStage): painted parallax setting, animated children,
@@ -285,28 +301,25 @@ func memory_vision(id: String, relive := false) -> void:
 	begin(true, true)
 	Audio.music("memory", 2.0)
 	Audio.sfx("memory")
-	Fx.flash(Color(1, 0.93, 0.78, 0.9), 1.4)
+	# a story frame: the present dims to black, the remembered place appears as one still picture,
+	# the words are spoken over it, and it fades back to the present
 	_build_vision(id)
 	vision.visible = true
-	vision.modulate = Color(1.6, 1.5, 1.3, 0.0)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(vision, "modulate", Color(1, 1, 1, 1), 1.6).set_trans(Tween.TRANS_SINE)
+	vision.modulate = Color(1, 1, 1, 0.0)
+	var tw := create_tween()
+	tw.tween_property(vision, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	await show_card(m.name, "a memory of Eda", 1.4)
 	if _skipped:
 		return
-	var cb := func(i: int, _who: String):
-		if is_instance_valid(stage): stage.beat(i)
-	W.dialogue.line_started.connect(cb)
 	await W.dialogue.say(m.lines)
-	W.dialogue.line_started.disconnect(cb)
 	if _skipped:            # cancelled (room reload / death): cancel() already cleaned up
 		return
 	if is_instance_valid(stage):
 		stage.dissolve(1.8)
-	await wait(1.0)
+	await wait(0.8)
 	var tw2 := create_tween()
-	tw2.tween_property(vision, "modulate", Color(1.5, 1.4, 1.2, 0.0), 1.4)
+	tw2.tween_property(vision, "modulate:a", 0.0, 1.6)
 	await tw2.finished
 	_clear_vision()
 	var mus: String = W.room.music
@@ -364,14 +377,11 @@ func ring_great_bell(bell) -> void:
 	Audio.sfx("door")
 	Audio.sfx("toll")
 	Game.haptic(80)
-	Fx.flash(Color(1, 0.92, 0.7, 0.6), 1.2)
-	Fx.shake(5.0, 1.4)
-	for k in 5:
-		var r := Fx.spawn("parry_ring", bell.global_position + Vector2(0, -34), false, 0, 2.0 + k * 1.6, true)
+	Fx.shake(3.0, 1.2)
+	for k in 2:
+		var r := Fx.spawn("parry_ring", bell.global_position + Vector2(0, -34), false, 0, 2.0 + k * 2.0, true)
 		if r:
 			r.speed_scale = 0.5
-	for k in 14:
-		Fx.burst(Vector2(randf_range(40, W.room_size.x - 40), randf_range(20, 60)), Color(0.55, 0.5, 0.5), 3, 20, 1.2, 200)
 	for l in W.lights:
 		if is_instance_valid(l):
 			var tw2: Tween = l.create_tween()
@@ -400,33 +410,18 @@ func boss_intro(boss) -> void:
 	begin(true, true, not first)
 	W.hud.clear_overlays()
 	vignette(0.85, 1.2)
-	var sig: Color = boss.signature() if boss.has_method("signature") else Color(1, 0.9, 0.75)
-	if first:
-		# establish the arena first: a slow look across the room before finding its guardian
-		var mid := Vector2(W.room_size.x * 0.5, boss.global_position.y - 50)
-		await cam_to(mid, 1.3)
-		if not _alive(boss): return
-		await wait(0.5)
-		if not _alive(boss): return
+	# in the arena itself: the camera settles on the guardian, it rises, it speaks (first time), it roars;
+	# then its name, and the fight begins where the player stands
 	await cam_to(boss.global_position + Vector2(0, -40), 1.4 if first else 1.0)
 	if not _alive(boss): return
-	Fx.burst(boss.global_position + Vector2(0, -30), Color(0.9, 0.85, 0.7), 16, 50, 1.4, -20)
 	boss.intro_pose()
 	if first:
 		await W.dialogue.say(data.intro)
 	if not _alive(boss): return
 	Audio.sfx("roar")
-	Fx.shake(3, 0.6)
-	# the awakening: the guardian's own light floods the arena, dust shakes loose from the vault
-	Fx.flash(Color(sig.r, sig.g, sig.b, 0.35), 0.7)
-	var core: Vector2 = boss.global_position + Vector2(0, -36)
-	Fx.impact(core, 3.2, true)
-	Fx.impact(core, 2.0, false)
-	Fx.burst(core, sig, 26, 140, 1.0, 40)
-	for k in 10:
-		Fx.burst(Vector2(randf_range(30, W.room_size.x - 30), randf_range(10, 40)), Color(0.6, 0.56, 0.54, 0.8), 3, 15, 1.4, 160)
+	Fx.shake(1.5, 0.5)
 	if not _skipped:
-		await show_card(data.title, data.sub, 1.0)
+		await show_card(data.title, data.sub, 1.6)
 	Game.mark_seen("intro_" + boss.boss_id)
 	cam_release()
 	end()
@@ -436,7 +431,6 @@ func boss_defeat(boss) -> void:
 	var data: Dictionary = Story.BOSSES[bid]
 	begin(true, true)
 	vignette(0.9, 0.5)
-	Fx.flash(Color(1, 0.97, 0.9, 0.6), 0.8)
 	await slowmo(0.25, 0.9)              # the last blow lands slowly
 	await cam_to(boss.global_position + Vector2(0, -40), 1.0)
 	if not _alive(boss): return
@@ -445,11 +439,8 @@ func boss_defeat(boss) -> void:
 	await wait(0.6)
 	if not _alive(boss): return
 	boss.dissolve()
-	for k in 3:
-		Fx.burst(boss.global_position + Vector2(randf_range(-14, 14), -20 - k * 14), Color(0.95, 0.88, 0.65), 14, 40, 1.8, -40)
 	Audio.sfx("boss_die")
-	Fx.flash(Color(1, 0.95, 0.8, 0.8), 1.5)
-	Fx.shake(4, 1.2)
+	Fx.shake(2, 0.8)
 	await wait(1.8)
 	var ab: String = data.ability
 	if not bid in Game.state.bosses:
@@ -478,7 +469,6 @@ func final_choice(boss) -> void:
 	await cam_to(boss.global_position + Vector2(-40, -40), 2.0)
 	if not _alive(boss): return
 	boss.calm()
-	_rising_motes()
 	await W.dialogue.say([["hymn", "...Stop. Please."], ["hymn", "If I stop singing, all of it comes back. Every name. Every grave. All at once."],
 		["hymn", "I promised. I promised someone I would hold it so he wouldn't have to."], ["ilyan", "You promised me, Eda."],
 		["hymn", "...Ilyan?"], ["hymn", "You kept the song."]])

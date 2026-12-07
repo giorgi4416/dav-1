@@ -271,8 +271,8 @@ func new_game() -> void:
 	end_sandbox()
 	reset_state()
 	playtime = 0.0
-	# the story begins with the opening film, which hands over to the World when it ends (or is skipped)
-	change_scene_to("res://scenes/opening.tscn")
+	# the story begins in the World itself: the pilgrim wakes in the drowned outskirts (cutscene.gd _opening)
+	change_scene_to("res://scenes/world.tscn")
 
 ## Films replayed from the menu return to the title and never touch progress.
 func play_film(id: String) -> void:
@@ -280,8 +280,7 @@ func play_film(id: String) -> void:
 	reset_state()
 	set_flag("_replay_film")
 	match id:
-		"revelation": change_scene_to("res://scenes/prologue.tscn")
-		_: change_scene_to("res://scenes/opening.tscn")
+		_: change_scene_to("res://scenes/prologue.tscn")
 
 ## Kept for older callers/tests: watch the revelation film again from the title.
 func replay_prologue() -> void:
