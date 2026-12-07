@@ -1,5 +1,5 @@
 extends Node
-## 4.0 suite: title menu, NEW GAME bell sequence (+ skip), opening film (+ skip), CONTINUE, CHAPTER REPLAY
+## 4.0 suite: title menu, NEW GAME bell sequence (+ skip), the in-world opening, CONTINUE, CHAPTER REPLAY
 ## isolation (the save file must stay byte-identical), locked chapters, guardian replay, film replay,
 ## TEST SELECT visibility, the revelation film at the Last Threshold, the Vigil shrine states and the
 ## live language switch.  Run: godot --headless -- menutest
@@ -86,12 +86,12 @@ func _run() -> void:
 		check(m.overlay == null and m.menu.visible, "%s closes back to the menu" % name)
 	# ---------------------------------------------------------------- locked chapters
 	var saved_unlocks: Dictionary = Game.unlocks.duplicate(true)
-	Game.unlocks = {"regions": ["parish"], "bosses": [], "films": ["opening"]}
+	Game.unlocks = {"regions": ["parish"], "bosses": [], "films": []}
 	button(m, "CHAPTER REPLAY").pressed.emit()
 	await secs(0.3)
 	var rows: Array = m.overlay.find_children("*", "Button", true, false)
 	var enabled := rows.filter(func(b): return not b.disabled and b.text != "Back").map(func(b): return b.text)
-	check(enabled.size() == 2, "fresh player: only Chapter I and the opening film are unlocked (%s)" % [enabled])
+	check(enabled.size() == 1, "fresh player: only Chapter I is unlocked (%s)" % [enabled])
 	m._close_overlay()
 	Game.unlocks = saved_unlocks
 	for r in Chapters.CHAPTERS: Game.unlock("regions", r.id)
@@ -109,16 +109,10 @@ func _run() -> void:
 	check(pulled, "bell sequence: the hand pulls the rope")
 	var swung := await until(func(): return abs(m.bell_angle) > 0.03 and m._shake > 0.0, 3.0)
 	check(swung, "bell sequence: the bell swings with weight and the stone shudders (angle %.3f)" % m.bell_angle)
-	var to_film := await until(func(): return scene() != null and scene().name == "Opening", 8.0)
-	check(to_film, "bell sequence hands over to the opening film")
-	# ---------------------------------------------------------------- opening film + skip
-	var film = scene()
-	await secs(2.0)
-	check(film.now() > 0.3 or not film.music.playing, "opening film runs on its score clock")
-	check(film.skip_btn != null and film.skip_btn.visible, "opening film has a Skip button")
-	film.skip()
-	var w_ok := await until(func(): return Game.world != null and is_instance_valid(Game.world), 6.0)
-	check(w_ok, "skipping the film enters the world")
+	var w_ok := await until(func(): return Game.world != null and is_instance_valid(Game.world), 10.0)
+	check(w_ok, "bell sequence hands over to the World (the story opens in-world)")
+	await secs(1.0)
+	check(w_ok and Game.world.cutscene.running, "the in-world opening plays (title, the pilgrim waking in the rain)")
 	await until(func(): return not Game.world.cutscene.running, 40.0)
 	check(Game.world.room_id == "parish_outskirts" and Game.seen("opening"), "new pilgrimage starts in the Outskirts after the awakening (%s, seen=%s)" % [Game.world.room_id, Game.seen("opening")])
 	check(not Game.seen("prologue"), "the opening does not reveal the Great Silence")
@@ -131,9 +125,7 @@ func _run() -> void:
 	button(m, "NEW GAME").pressed.emit()
 	await secs(0.8)
 	m._skip_sequence()
-	check(await until(func(): return scene() != null and scene().name == "Opening", 3.0), "the bell sequence can be skipped")
-	scene().skip()
-	await until(func(): return Game.world != null, 6.0)
+	check(await until(func(): return Game.world != null and is_instance_valid(Game.world), 4.0), "the bell sequence can be skipped")
 	# ---------------------------------------------------------------- a real save to protect
 	var w = Game.world
 	await until(func(): return not w.cutscene.running, 40.0)
@@ -190,7 +182,8 @@ func _run() -> void:
 	m._play_film("revelation")
 	check(await until(func(): return scene() != null and scene().name == "Prologue", 5.0), "The Great Silence can be replayed")
 	await secs(1.0)
-	scene()._skip()
+	check(scene() is DrawnFilm and scene().player != null and scene().player.index >= 0, "...as the hand-drawn film")
+	scene().skip()
 	check(await until(is_title, 6.0), "a replayed film returns to the title")
 	check(file_bytes() == before, "film replay left the save untouched")
 	# ---------------------------------------------------------------- revelation in the story
@@ -207,7 +200,7 @@ func _run() -> void:
 	Game.world.load_room("last_threshold", {"spawn": "vigil"})
 	check(await until(func(): return scene() != null and scene().name == "Prologue", 5.0), "first arrival at the Last Threshold plays The Great Silence")
 	await secs(1.0)
-	scene()._skip()
+	scene().skip()
 	check(await until(func(): return Game.world != null and is_instance_valid(Game.world), 6.0), "after the revelation the World resumes")
 	await secs(0.5)
 	check(Game.world.room_id == "last_threshold" and Game.seen("prologue"), "...at the Threshold, revelation marked seen")

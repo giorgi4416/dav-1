@@ -79,13 +79,10 @@ func _run() -> void:
 	Game.delete_save()
 	Game.new_game()
 	await frames(10)
-	var pro = get_tree().current_scene
-	check(pro != null and pro.name == "Opening", "New Game opens the opening film (The Man Who Remembers a Song)")
-	await secs(4.0)
-	check(pro.now() > 0.5 or not pro.music.playing, "opening score is playing (t=%.1f)" % pro.now())
-	pro.skip()
 	var got_world := await wait_until(func(): return Game.world != null and is_instance_valid(Game.world), 10.0)
-	check(got_world, "skipping the opening film hands over to the game world")
+	check(got_world, "New Game opens the World (the in-world opening)")
+	await wait_until(func(): return not Game.world.cutscene.running, 60.0)
+	check(Game.seen("opening"), "the in-world opening ran to its end")
 	check(not Game.seen("prologue"), "the revelation film (Great Silence) is NOT shown at the start")
 	# the revelation plays at the Last Threshold; this bot teleports through rooms, so it is covered by
 	# the menutest suite instead
@@ -93,7 +90,7 @@ func _run() -> void:
 	await frames(5)
 	var w = Game.world
 	check(w != null and w.room_id == "parish_outskirts", "new game starts in the Outskirts")
-	check(w.cutscene.running, "opening cinematic plays on new game")
+	check(not w.cutscene.running and not w.player.control_locked, "after the opening, control returns to the pilgrim")
 	var ok := await wait_until(func(): return not w.cutscene.running, 60.0)
 	check(ok, "opening cinematic completes")
 	check(Game.seen("opening"), "opening marked as seen (skippable later)")

@@ -24,7 +24,7 @@ func _start() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	Game.set_setting("lang", lang)
 	Game.reset_state()
-	var path := "res://scenes/opening.tscn"
+	var path := "res://scenes/ending.tscn"
 	match film:
 		"revelation":
 			Game.set_flag("_replay_film")

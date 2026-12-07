@@ -1,5 +1,47 @@
 # DEVELOPMENT STATUS — THE LAST HYMN
-**VERSION: 4.2 — THE LAST HYMN — VERSION 4.2 (VISUAL, CINEMATIC, LEVEL DESIGN & GAMEPLAY OVERHAUL)**
+**VERSION: 4.3 — THE LAST HYMN — HAND-DRAWN CINEMATICS**
+
+## 4.3 — what changed (HAND-DRAWN CINEMATICS)
+Every cinematic film was redrawn as traditional 2D animation; the story, characters, words and events are unchanged.
+- **Production method (`tools/drawn`):** each character, hand and background is drawn from authored control points
+  (smoothed curves, hand-cut edges), painted at 3x and reduced, and lit low-key (figures mostly in shadow, shaped
+  by rim light) with a limited palette per shot. Movement is animated as **key drawings with eased in-betweens at
+  12 drawings a second**; held drawings are stored once. Each shot is a stack of painted background + animated
+  layers, exported as sprite sheets + `film.json` (`python3 tools/drawn/build.py <film>`; `--draft` for a quick look).
+  No interpolation of still images, no zoom-on-a-picture shots, no 3D.
+- **Player:** `scripts/cinematic/drawn_player.gd` (shots, cuts / dissolves / dips to black, captions and sound cues
+  on each shot's clock, 384x216 picture centred with black masks), `drawn_film.gd` (full-screen film + Skip).
+- **The Great Silence** (`revelation.gd`, 8 shots, 75 s): the lamplighter, the dead under the shroud, Aurel striking
+  the Bell, the Bell at dawn, the veiled woman's tear, Eda humming to Ilyan in the attic, the music box, Ilyan alone.
+- **The three endings** (`ending_drawn.gd`): The Keeper's Silence (5 shots, 47 s), The Unsung Dawn (6 shots, 57 s),
+  Lullaby (5 shots, 51.5 s). Each with its own score and the `Story.ENDINGS` lines; then the title, and the credits
+  roll over the last drawing. Skip goes to the credits; a tap in the credits returns to the title.
+- **The eight memories of Eda:** each is now one drawn, animated shot (`assets/drawn/mem_*`) shown in the World while
+  the memory's own dialogue is spoken over it; each has a looping element (rain, voice, motes, oar, tears) so it never
+  becomes a still. `MemoryStage` remains only as a fallback if a drawn memory is missing.
+- The opening stays in the World (the pilgrim waking in the rain); boss intros/defeats stay in-world, unchanged.
+- Removed unused scripts: `opening.gd` + `scenes/opening.tscn`, `prologue.gd`, `ending_film.gd`, `story_frames.gd`,
+  `ending_frames.gd`. Main menu and gameplay systems untouched. Exports now include `*.json` (film data).
+- Tests updated for the drawn films and the in-world opening (menutest, cinetest, autotest).
+
+## 4.3 — tests actually performed
+Headless Godot 4.3 on Linux (xvfb + OpenGL for captures), run one at a time:
+- **cinetest 99/99 (English) and 99/99 (Georgian):** every memory shows its drawn shot, keeps animating while
+  every line is spoken, and is freed afterwards; a memory can't hurt the player; cancel and relive work; each
+  ending plays every drawn shot and every epilogue line in order, then the title and credits; Skip goes to the credits.
+- **autotest 109/109** (keeper, unsung, lullaby; lullaby also in Georgian): the in-world opening, then the full road.
+- **menutest 47/47** (title, bell sequence + skip into the in-world opening, Chapter Replay isolation, *The Great
+  Silence* replayed as the drawn film and at the Last Threshold) · **doors 57/57** · **checkpoint 38/38** ·
+  **bossrespawn 80/80** · **sweep 104/104**.
+- Engine captures of *The Great Silence* and all three endings checked frame by frame; all 26 film captions have
+  Georgian text. Android release APK exported (36 MB; all 12 drawn films included).
+
+## 4.3 — honest limits
+- The drawings are made by code-driven hand-authored shapes, not by a human animator. They are consistent and
+  animated, but simpler than a professional studio's painted animation; faces and hands are stylised.
+- Nothing was tested on a real Android device; capture and tests ran headless / under xvfb on Linux.
+- Sound effects inside films are cued but were not audible in the headless captures (dummy audio driver).
+
 
 ## 4.2 — what changed (VISUAL, CINEMATIC, LEVEL DESIGN & GAMEPLAY OVERHAUL)
 Blasphemous was used as a *quality bar* only (readability, weight, mood). No characters, art, assets,

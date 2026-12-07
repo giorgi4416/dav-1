@@ -1,7 +1,7 @@
 extends Node
 ## 4.1 cinematic suite: plays every Eda memory start to end (each one individually, from the real pickup path's
 ## cutscene call), the final choice into each of the three endings, and the ending film through its credits.
-## Checks that each stage builds its painted layers and actors, that the choreography reacts to every line,
+## Checks that each hand-drawn memory (DrawnPlayer) is shown and animates while every line is spoken,
 ## that the game is controllable afterwards, that music returns, and that no save is written in the sandbox.
 ## Headless:   godot --headless --fixed-fps 60 -- cinetest
 ## Screenshots (xvfb): godot --rendering-driver opengl3 --resolution 2340x1080 -- cinetest out=DIR/ [lang=ka] [only=mem|end]
@@ -117,25 +117,24 @@ func _memories() -> void:
 			done[0] = true
 		run.call()
 		await secs(2.4)
-		var st: MemoryStage = cs.stage
-		check(st != null and is_instance_valid(st) and st.id == id, "%s: the memory stage is built" % id)
-		if st:
-			check(st._layers.size() >= 5 and st.actors.has("eda"), "%s: three painted layers + actors (%d nodes, actors %s)" % [id, st._layers.size(), st.actors.keys()])
-			var seen_layers := 0
-			for L in st._layers:
-				if L.node is Sprite2D and L.node.texture and L.node.texture.resource_path.contains("v41/mem_"):
-					seen_layers += 1
-			check(seen_layers == 3, "%s: far / mid / near paintings loaded (%d)" % [id, seen_layers])
-			var eda: AnimatedSprite2D = st.actors.eda
-			check(eda.is_playing() and eda.sprite_frames.get_frame_count(eda.animation) > 1, "%s: Eda is animated, not a still (%s)" % [id, eda.animation])
+		var dp: DrawnPlayer = _vision_player(cs)
+		check(dp != null and dp.film_id == id and dp.index == 0, "%s: the drawn memory is shown (%s)" % [id, dp.film_id if dp else "none"])
+		var f0: Array = dp.frame_keys() if dp else []
+		check(f0.size() >= 2, "%s: background + drawn figures (%d layers)" % [id, f0.size()])
 		await shot("%s_a" % id)
-		var cam0: Vector2 = st.cam if st else Vector2.ZERO
-		var z0: float = st.zoom if st else 1.0
 		await until(func(): return beats[0] >= 2, tmax)
 		await secs(2.5)
 		await shot("%s_b" % id)
-		if st and is_instance_valid(st):
-			check(st.cam.distance_to(cam0) > 2.0 or abs(st.zoom - z0) > 0.04, "%s: the camera moves with the lines" % id)
+		if dp and is_instance_valid(dp):
+			var moved := false
+			var fa: Array = dp.frame_keys()
+			for k in 30:
+				await get_tree().process_frame
+				await get_tree().process_frame
+				if is_instance_valid(dp) and dp.frame_keys() != fa:
+					moved = true
+					break
+			check(moved, "%s: the drawing is still animated while the words are spoken" % id)
 		await until(func(): return beats[0] >= lines, tmax)
 		await secs(3.0)
 		await shot("%s_c" % id)
@@ -144,7 +143,8 @@ func _memories() -> void:
 		check(done[0], "%s: plays to the end (%.1fs)" % [id, (Time.get_ticks_msec() - t0) / 1000.0])
 		check(beats[0] == lines, "%s: every line was staged (%d/%d)" % [id, beats[0], lines])
 		check(not cs.running and not w.player.control_locked and not cs.vision.visible, "%s: control returns, the vision is cleared" % id)
-		check(cs.vision.get_child_count() == 0 or not is_instance_valid(cs.stage), "%s: the stage is freed" % id)
+		await secs(0.1)
+		check(_vision_player(cs) == null, "%s: the drawn memory is freed" % id)
 		await secs(0.4)
 
 	# ---------------------------------------------- safety: no damage during a vision; a cancel cleans up
@@ -190,9 +190,15 @@ func _memories() -> void:
 				var count_before := Game.memory_count()
 				rb.pressed.emit()
 				await secs(2.4)
-				check(not pause.visible and w.cutscene.stage != null and w.cutscene.stage.id == "mem_river", "reliving plays the memory film again")
+				check(not pause.visible and _vision_player(w.cutscene) != null and _vision_player(w.cutscene).film_id == "mem_river", "reliving plays the memory film again")
 				await until(func(): return not w.cutscene.running, 120.0)
 				check(not w.cutscene.running and Game.memory_count() == count_before, "after reliving, play resumes and nothing is added")
+
+func _vision_player(cs) -> DrawnPlayer:
+	for c in cs.vision.get_children():
+		if c is DrawnPlayer and not c.is_queued_for_deletion():
+			return c
+	return null
 
 # ------------------------------------------------------------------ endings
 func _endings() -> void:
@@ -232,21 +238,21 @@ func _one_ending(ending: String, index: int) -> void:
 	var expected: Array = Story.ENDINGS[ending].lines.map(func(x): return tr(x))
 	var seen_caps: Array = []
 	var shots_seen := {}
-	var marks := [3.0, 9.0, 15.0, 20.0, 26.0, 31.0, 36.0, 44.0, 52.0, 60.0, 67.0, 74.0, 80.0, 86.0]
+	var marks := [3.0, 9.0, 15.0, 20.0, 26.0, 31.0, 36.0, 44.0, 52.0, 60.0, 67.0, 74.0]
 	var mi := 0
-	while is_instance_valid(f) and f.now() < f.T_CREDITS + 1.0 and scene() == f:
-		var c: String = f.caption.text
-		if f.caption.modulate.a > 0.3 and (seen_caps.is_empty() or seen_caps[-1] != c):
+	while is_instance_valid(f) and not f._credits_on and scene() == f and f.now() < 200.0:
+		var c: String = f.cap_box.text
+		if f.cap_box.modulate.a > 0.3 and (seen_caps.is_empty() or seen_caps[-1] != c):
 			seen_caps.append(c)
-		shots_seen[f.shot] = true
+		shots_seen[f.player.current_id()] = true
 		if mi < marks.size() and f.now() >= marks[mi]:
 			await shot("%s_%02d" % [ending, int(marks[mi])])
 			mi += 1
 		await get_tree().process_frame
 	check(seen_caps == expected, "%s: every epilogue line is shown, in order (%d/%d)" % [ending, seen_caps.size(), expected.size()])
-	var want_shots := {"keeper": ["heart", "close", "hands", "dawn"], "unsung": ["heart", "close", "hands", "candle", "dawn"], "lullaby": ["heart", "close", "hands", "box", "roof"]}
-	var missing: Array = want_shots[ending].filter(func(x): return not shots_seen.has(x))
-	check(missing.is_empty(), "%s: all its shots were played (%s, missing %s)" % [ending, shots_seen.keys(), missing])
+	var want: Array = f.player.shots.map(func(x): return String(x.id))
+	var missing: Array = want.filter(func(x): return not shots_seen.has(x))
+	check(want.size() >= 4 and missing.is_empty(), "%s: all its drawn shots were played (%s, missing %s)" % [ending, want, missing])
 	check(f._credits_on and f.credits != null, "%s: the credits roll over the final scene" % ending)
 	check(f.credits.text.find(tr(Story.ENDINGS[ending].title)) >= 0, "%s: the credits name the ending" % ending)
 	await secs(2.0)
@@ -268,9 +274,10 @@ func _ending_skip(ending: String) -> void:
 	f.skip()
 	await secs(2.0)
 	check(f._credits_on and scene() == f, "Skip during the ending goes to the credits, not past them")
-	var shot_after: String = f.shot
+	var shot_after: String = f.player.current_id()
+	var fr: Array = f.player.frame_keys()
 	await secs(3.0)
-	check(f.shot == shot_after and f.shot == "roof", "...over the final scene, and nothing from the film overwrites it (%s)" % f.shot)
+	check(f.player.current_id() == shot_after and not f.player.running and f.player.frame_keys() == fr, "...over the picture where it stopped, and nothing from the film moves on (%s)" % shot_after)
 	f._credits_t = 2.0
 	var ev := InputEventAction.new()
 	ev.action = "ui_accept"; ev.pressed = true

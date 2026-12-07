@@ -33,8 +33,13 @@ Eight enemy types with different behaviours (shield-guard, swoop, leap, lob, amb
 teleport-and-sing, armoured slam). **Resonance** (built by hitting and parrying) powers Toll Strike.
 The **music box** heals; charges refill at **Vigils** (checkpoints that also save).
 
+**Hand-drawn cinematics (4.3):** *The Great Silence*, the three endings and the eight memories of Eda are
+drawn, frame-by-frame animated films (12 drawings a second, key drawings with in-betweens, painted backgrounds,
+low-key rim lighting), built from code by `tools/drawn` and played by `scripts/cinematic/drawn_player.gd`.
+The story opens in the World itself (the pilgrim wakes in the rain).
+
 **Title & films (4.0):** a cathedral title screen around the Mourning Bell; NEW GAME rings it by hand;
-the opening film *The Man Who Remembers a Song*; the revelation film *The Great Silence* late in the story;
+the revelation film *The Great Silence* late in the story;
 **CHAPTER REPLAY** (regions, guardians, films — in a sandbox that never touches your save) and a debug-only TEST SELECT.
 
 **Visual & combat overhaul (4.2):** every region has its own materials, painted room backdrops built from the
@@ -43,10 +48,8 @@ chains, piers, struts, trees); every attack has its own trail, hit-stop and spar
 colours, gold/red parry-or-dodge glints, light-column warnings, set-piece arenas and directed intros; the finale's
 close-ups, hands and dawn town were redrawn. See `DEVELOPMENT_STATUS.md` for details and honest test notes.
 
-**Memories & finale (4.1):** each of the eight memories of Eda is a small staged film (painted three-layer
-parallax setting, animated children, a camera that answers each line, light and particles) and can be relived from
-Pause > Memories. The ending is one film in three acts with its own score for each ending, and the credits roll
-over the living final scene.
+**Memories & finale (4.1):** each of the eight memories of Eda can be relived from Pause > Memories. Each ending
+has its own score, and the credits roll over its last drawing.
 
 **Story:** NPCs whose dialogue changes as you progress (Maud, Tobiah, Osk, Wren, Aurel),
 six lore relics, eight memory visions of Eda, two films, guardian intros and deaths,
@@ -87,7 +90,7 @@ scripts/
   objects/               npc, pickup, vigil, silent_bell, gate, veil, breakable, seal_door, hazard, water_zone
   ui/                    hud, touch_controls, dialogue_box, pause_menu, map_view, settings_panel, ui_theme
   cutscene/cutscene.gd   in-world director: awakening, memory visions, boss intros/defeats, final choice
-  cinematic/             film.gd (shot system), opening.gd (The Man Who Remembers a Song), prologue.gd (The Great Silence), ending_film.gd (the three endings, 4.1)
+  cinematic/             film.gd (shot system), drawn_player.gd + drawn_film.gd (hand-drawn films), revelation.gd (The Great Silence), ending_drawn.gd (the three endings)
   data/                  story.gd (all narrative text), chapters.gd (Chapter Replay states), rooms.gd + sprite_meta.gd + lang_ka.gd (generated)
 assets/                  generated pixel art, tiles, backgrounds, font, music (ogg), sfx (wav)
 tools/                   asset & world pipeline (excluded from the game export)
@@ -113,6 +116,7 @@ Regenerating assets (optional, needs Python 3 + Pillow + numpy + ffmpeg):
 ```bash
 python3 tools/art/gen_player.py && python3 tools/art/gen_creatures.py && python3 tools/art/gen_font.py && python3 tools/art/gen_world.py
 python3 tools/art/gen_cinematic.py && python3 tools/art/gen_v4.py   # films, title menu, shrine, VFX
+python3 tools/drawn/build.py revelation   # one hand-drawn film (also keeper, unsung, lullaby, mem_*); --draft for a quick look
 python3 tools/audio/gen_audio.py          # ~1 min
 python3 tools/world/build_rooms.py        # after editing tools/world/rooms.py
 python3 tools/world/reachability.py       # verify progression

@@ -317,7 +317,7 @@ func memory_vision(id: String, relive := false) -> void:
 		return
 	if is_instance_valid(stage):
 		stage.dissolve(1.8)
-	await wait(0.8)
+		await wait(0.8)
 	var tw2 := create_tween()
 	tw2.tween_property(vision, "modulate:a", 0.0, 1.6)
 	await tw2.finished
@@ -339,9 +339,24 @@ func _clear_vision() -> void:
 func _build_vision(id: String) -> void:
 	for c in vision.get_children():
 		c.queue_free()
+	var vs := get_viewport().get_visible_rect().size
+	# the memory as a hand-drawn animated shot (assets/drawn/<id>), framed in black, the words spoken over it
+	if DrawnPlayer.exists(id):
+		var bg := ColorRect.new()
+		bg.color = Color.BLACK
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vision.add_child(bg)
+		var dp := DrawnPlayer.new()
+		vision.add_child(dp)
+		if dp.load_film(id, vs, null):
+			dp.show_shot(0)
+			return
+		dp.queue_free()
+		bg.queue_free()
 	stage = MemoryStage.new()
 	vision.add_child(stage)
-	stage.setup(id, get_viewport().get_visible_rect().size)
+	stage.setup(id, vs)
 
 # ----------------------------------------------------------------- the great bell of St. Ulme
 func ring_great_bell(bell) -> void:

@@ -254,3 +254,63 @@ def ilyan_hair(c, ox, oy, s, flip, ramp=HAIR_DARK, light=None, ang=0.0):
     ln = math.hypot(L[0], L[1]) or 1
     c.rim(m, ramp[3], L[0] / ln, L[1] / ln, 0.9 * s)
     return m
+
+
+PORCELAIN = ['#1e1e28', '#44465a', '#787b8e', '#aeb0be', '#dcdde4', '#ffffff']
+CLOAK_NAVY = ['#06070c', '#0e1220', '#182036', '#26304e', '#3a4670']
+TEAR_BLUE = '#3f74e0'
+
+
+def masked_head(c, ox, oy, s, flip, light, ang=0.0, hood=True, key=0.0, rim_col=None):
+    """Ilyan, grown, in the white mask his mother painted the blue tear on."""
+    fm = head(c, 'woman', ox, oy, s, flip, PORCELAIN, lips=(PORCELAIN[2], PORCELAIN[2]), eye=0.0, light=light, ang=ang, key=0.2 + key,
+              rim_col=rim_col, neck=False)
+    c.poly(T([(-8, -3), (0, -6), (8, -2), (1, 3), (-6, 2)], ox, oy, s, flip, ang), '#07070b')
+    c.stroke(T([(0, 5), (1, 14), (2, 24), (3, 30)], ox, oy, s, flip, ang), 1.8 * s, TEAR_BLUE, w1=1.0 * s)
+    c.stroke(T([(-14, 31.5), (-8, 31.8)], ox, oy, s, flip, ang), 0.8 * s, PORCELAIN[1])
+    # the dark hair and the hood
+    ilyan_hair(c, ox, oy, s, flip, light=light, ang=ang)
+    if hood:
+        L = light
+        hm = c.form(T([(10, -58), (40, -64), (70, -44), (80, 0), (84, 60), (90, 140), (30, 140), (34, 60), (40, 30), (56, 4), (60, -24), (44, -48), (20, -56)],
+                      ox, oy, s, flip, ang), CLOAK_NAVY, rough=1.0 * s, seed=301, light=L, pillow=12 * s, streak=1.0, bias=-0.1)
+        ln = math.hypot(L[0], L[1]) or 1
+        c.rim(hm, CLOAK_NAVY[4], L[0] / ln, L[1] / ln, 1.0 * s)
+    return fm
+
+
+def mask_front(c, x, y, s, light=(-0.6, -0.6, 0.5), tilt=0.0):
+    """The mask lying face-up, seen from above and a little to the side."""
+    pts = [(x + px * s, y + py * s) for px, py in [(-14, -4), (-12, -14), (-4, -20), (6, -20), (13, -13), (15, -2), (12, 10), (5, 18), (-4, 19), (-11, 11)]]
+    pts = rot(pts, tilt, x, y)
+    m = c.mask(pts)
+    c.shade(m, PORCELAIN[1:], light=light, pillow=6 * s, noise=0.02, seed=311)
+    P = lambda q: rot([(x + px * s, y + py * s) for px, py in q], tilt, x, y)
+    c.poly(P([(-9, -6), (-4, -8), (-1, -5), (-4, -3), (-8, -3)]), '#07070b')
+    c.poly(P([(3, -5), (6, -8), (11, -6), (8, -3), (4, -3)]), '#07070b')
+    c.stroke(P([(-5, -2), (-5.5, 5), (-6, 12)]), 1.6 * s, TEAR_BLUE, w1=0.9 * s)
+    c.stroke(P([(-1, 0), (0.5, 4), (0, 7)]), 0.7 * s, PORCELAIN[2])
+    c.stroke(P([(-3, 11), (3, 11)]), 0.7 * s, PORCELAIN[2])
+    c.outline(m, '#0a0a10', 0.4)
+    return m
+
+
+def gloved_hand(c, wx, wy, ang, s, curl=0.3, flip=False, light=(-0.6, -0.6, 0.5)):
+    G = ['#08070a', '#161216', '#262024', '#3a3034', '#5a4a48', '#7a6660']
+    return hand(c, wx, wy, ang, s, G, curl=curl, fingers=(12, 13, 12, 10), flip=flip, w=3.8, hl=light)
+
+
+def kneeling(c, x, y, s, flip=False, bow=1.0, ramp=('#050508', '#0c0c14', '#161826', '#22263a'), light=(0.3, -1, 0.4), rim='#5a6a90', seed=0, stand=0.0):
+    """A hooded mourner kneeling (stand=1: standing), seen from the side."""
+    d = -1 if flip else 1
+    hgt = 1 + stand * 0.7
+    body = [(-14, 0), (-16, -16 * hgt), (-12, -34 * hgt), (-2, -42 * hgt), (8, -38 * hgt), (14, -22 * hgt), (18, -6), (22, 0)]
+    pts = [(x + px * s * d, y + py * s) for px, py in body]
+    m = c.mask(pts, rough=0.8 * s, seed=320 + seed)
+    hx, hy = x + (6 + bow * 6) * s * d, y - (44 * hgt - bow * 6 + (1 - bow) * 2) * s
+    hd = [(hx + px * s * d, hy + py * s) for px, py in [(-8, -2), (-5, -10), (3, -11), (9, -4), (8, 5), (0, 8), (-7, 6)]]
+    m = np.maximum(m, c.mask(hd, rough=0.5 * s, seed=330 + seed))
+    c.shade(m, list(ramp), light=light, pillow=5 * s, noise=0.05, seed=340 + seed)
+    ln = math.hypot(light[0], light[1]) or 1
+    c.rim(m, rim, light[0] / ln, light[1] / ln, 0.9 * s)
+    return m

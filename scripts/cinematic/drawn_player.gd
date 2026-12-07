@@ -9,6 +9,7 @@ signal caption(text: String, on: bool)
 
 const PIC := Vector2(384, 216)
 var data: Dictionary = {}
+var film_id := ""
 var shots: Array = []
 var index := -1
 var shot_t := 0.0
@@ -29,6 +30,7 @@ func load_film(id: String, vs: Vector2, fade_rect: ColorRect = null) -> bool:
 		push_warning("drawn film missing: " + id)
 		return false
 	data = d
+	film_id = id
 	shots = data.get("shots", [])
 	position = ((vs - PIC) * 0.5).floor()
 	_fade = fade_rect
@@ -142,6 +144,17 @@ func _process(delta: float) -> void:
 		if want != "":
 			caption.emit(want, true)
 		_cap_on = want
+
+## The drawing currently shown by each layer (tests use it to see that a picture moves).
+func frame_keys() -> Array:
+	var out := []
+	for L in _layers:
+		if is_instance_valid(L.spr):
+			out.append(L.spr.region_rect)
+	return out
+
+func current_id() -> String:
+	return String(shots[index].get("id", "")) if index >= 0 and index < shots.size() else ""
 
 func _update() -> void:
 	for L in _layers:
